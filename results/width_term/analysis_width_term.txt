@@ -1,0 +1,61 @@
+            dataset  n_runs  r2_reg              best  rmse_mean  rmse_best  d_scalar_med  d_neutro_med  win_neutro  p_neutro  p_scalar  p_neutro_holm  p_scalar_holm
+0  LifeStyle_noleak     280  0.9215        ExtraTrees     0.3396     0.0227        3.1515        2.8358      0.7500    0.0000    0.0000         0.0000         0.0000
+1          Concrete     280  0.8321          CatBoost   100.6346    30.9115       -0.4261       -0.8111      0.3571    0.3079    0.8193         0.9237         0.8193
+2        Wine_white     280  0.8912          CatBoost     1.2411     0.4159        0.1270       -0.1295      0.3750    0.8962    0.0046         1.0000         0.0232
+3          Wine_red     280  0.5867          CatBoost     1.0779     0.6099       -0.6514       -1.5806      0.1786    0.0001    0.0475         0.0007         0.1424
+4           Abalone     280  0.9274             Ridge     0.1368     0.0324       -0.3037       -0.9288      0.2857    0.0023    0.1011         0.0114         0.2022
+5     California_5k     280  0.5804               MLP     1.8209     0.9555       -0.0774       -0.2988      0.4464    0.0852    0.0260         0.3409         0.1038
+6             Adult     280  0.2040  GradientBoosting     2.5488     2.0425        0.1528       -0.2289      0.3393    0.8257    0.0000         1.0000         0.0000
+            dataset  picp_neutro  picp_mean_neutro  mpiw_neutro  wis_neutro  picp_conf  picp_mean_conf  mpiw_conf  wis_conf  picp_confg  picp_mean_confg  mpiw_confg  wis_confg  wis_ratio_neutro_conf  wis_win_neutro_vs_confg   p_wis  cov_gap_neutro  p_wis_holm
+0  LifeStyle_noleak       0.8989            0.8964       0.4242      0.5286     0.9023          0.9049     0.4459    0.5686      0.9038           0.9035      0.4406     0.5394                 0.9568                   0.6786  0.0004          0.0286      0.0009
+1          Concrete       0.8604            0.8553     128.6140    218.1095     0.9136          0.9121   166.9908  232.5716      0.9293           0.9230    199.8395   240.6700                 0.9698                   0.8214  0.0000          0.4357      0.0000
+2        Wine_white       0.8944            0.8943       1.7730      2.3722     0.9067          0.9070     1.8978    2.4805      0.9213           0.9198      1.9749     2.4590                 0.9898                   0.5536  0.0233          0.0964      0.0233
+3          Wine_red       0.8656            0.8623       2.0785      3.3117     0.9089          0.9025     2.3730    3.3572      0.9309           0.9243      2.8199     3.5541                 1.0076                   0.9286  0.0000          0.3607      0.0000
+4           Abalone       0.8838            0.8820       0.1391      0.2027     0.9049          0.9052     0.1492    0.2282      0.9211           0.9206      0.1613     0.2124                 0.8307                   0.7857  0.0000          0.1429      0.0000
+5     California_5k       0.8989            0.8977       3.6294      5.3906     0.9142          0.9134     3.7785    5.7469      0.9300           0.9269      4.1851     5.6382                 0.9372                   0.9821  0.0000          0.0429      0.0000
+6             Adult       0.9015            0.9009       7.6285     10.0606     0.9083          0.9082     7.6607   10.1415      0.9036           0.9011      7.8006    10.1950                 0.9908                   0.9821  0.0000          0.0000      0.0000
+RMSE avg ranks {'rmse_imp_reg': 2.86, 'rmse_imp_scalar': 1.0, 'rmse_imp_neutro': 2.14} chi2=12.29 p=0.0021 CD=1.25
+   blocks dataset x regressor N=98 {'rmse_imp_reg': 1.88, 'rmse_imp_scalar': 1.56, 'rmse_imp_neutro': 2.56} chi2=51.2 p=7.61e-12 CD=0.335
+WIS avg ranks {'wis_neutro': 1.0, 'wis_conf': 2.57, 'wis_confg': 2.43} chi2=10.57 p=0.0051 CD=1.25
+   blocks dataset x regressor N=98 {'wis_neutro': 1.29, 'wis_conf': 2.34, 'wis_confg': 2.38} chi2=75.1 p=4.97e-17 CD=0.335
+dataset           Abalone  Adult  California_5k  Concrete  LifeStyle_noleak  Wine_red  Wine_white
+regressor                                                                                        
+CatBoost             -1.8   -0.3           -0.8      -1.2               6.0      -2.3        -0.7
+DecisionTree          0.1    4.4            5.1       2.4               0.1       2.0         2.4
+ElasticNet           -0.6   -0.5           -1.3      18.4              -0.0       6.4        26.3
+ExtraTrees           -1.4    2.3            1.5      -0.9               3.6      -1.9        -0.6
+GradientBoosting     -1.4   -0.3            1.7      -0.9               4.1      -3.1        -0.4
+KNN                  -1.1    2.0           -0.6      -1.1               0.2      -2.8        -0.0
+Lasso                -0.6   -0.5           -1.3      -2.7              -0.0      -3.7        -0.6
+LightGBM             -0.7   -0.3           -0.8      -1.6               8.4      -1.8        -0.8
+LinearRegression     -0.6   -0.2            3.5      -3.7               3.3      -2.1         1.2
+MLP                   0.2   -0.2           -0.8       2.2               1.1      -1.1        -0.5
+RandomForest         -1.4    1.1           -0.3      -1.4               5.2      -2.5        -0.4
+Ridge                -0.9   -0.2            3.6      -3.3               3.3      -1.9         1.2
+SVR                  11.7   -0.0            3.8      11.6               1.9      -2.0        -0.2
+XGBoost              -1.0    0.1           -1.0      -2.8               1.9      -2.7        -0.2
+dataset           Abalone  Adult  California_5k  Concrete  LifeStyle_noleak  Wine_red  Wine_white
+regressor                                                                                        
+CatBoost             0.99   1.00           0.97      0.94              0.95      0.95        1.01
+DecisionTree         0.98   0.93           0.94      0.93              1.02      0.88        0.92
+ElasticNet           1.00   1.00           0.98      0.81              1.00      0.91        0.83
+ExtraTrees           0.99   0.97           0.96      0.95              1.04      0.97        1.00
+GradientBoosting     0.98   0.99           0.95      0.89              1.01      0.95        1.00
+KNN                  0.98   0.98           0.98      0.98              1.00      0.93        0.98
+Lasso                1.00   1.00           0.98      0.88              1.00      0.90        0.95
+LightGBM             0.98   1.00           0.98      0.96              0.93      0.92        1.00
+LinearRegression     0.82   1.00           0.90      0.88              0.93      0.98        1.00
+MLP                  0.85   1.00           0.96      0.90              0.98      0.92        1.01
+RandomForest         0.99   0.98           0.98      0.94              0.94      0.95        0.99
+Ridge                0.81   1.00           0.90      0.88              0.93      0.98        1.00
+SVR                  0.92   1.00           0.94      0.88              0.99      0.91        0.99
+XGBoost              0.97   0.99           0.98      0.89              0.97      0.93        0.98
+{'Abalone': 363.0, 'Adult': 1984.0, 'California_5k': 611.0, 'Concrete': 238.0, 'LifeStyle_noleak': 6498.0, 'Wine_red': 303.0, 'Wine_white': 488.0} missing_percent      10     30     50     70
+dataset                                     
+Abalone           0.895  0.885  0.878  0.877
+Adult             0.900  0.906  0.900  0.902
+California_5k     0.909  0.905  0.894  0.889
+Concrete          0.867  0.858  0.868  0.843
+LifeStyle_noleak  0.898  0.899  0.902  0.898
+Wine_red          0.875  0.877  0.855  0.865
+Wine_white        0.889  0.893  0.903  0.889

@@ -1,0 +1,45 @@
+beta
+0.10    480
+0.25    480
+0.50    480
+1.00    480
+dtype: int64
+beta               0.10   0.25   0.50   1.00
+dataset                                     
+Abalone           0.623  0.892  0.896  0.892
+California_5k     0.270  0.622  0.883  0.903
+Concrete          0.611  0.843  0.870  0.885
+LifeStyle_noleak  0.894  0.896  0.902  0.902
+Wine_red          0.825  0.891  0.898  0.886
+Wine_white        0.899  0.903  0.904  0.901
+beta              0.10  0.25  0.50  1.00
+dataset                                 
+Abalone           1.29  0.99  1.18  1.67
+California_5k     2.13  1.30  0.98  1.08
+Concrete          1.31  0.95  1.01  1.26
+LifeStyle_noleak  1.40  1.44  1.66  2.46
+Wine_red          0.96  1.11  1.44  2.55
+Wine_white        1.05  1.34  1.95  3.36
+beta              0.10  0.25  0.50  1.00
+dataset                                 
+Abalone           0.43  0.87  1.15  1.90
+California_5k     0.16  0.41  0.81  1.05
+Concrete          0.25  0.56  0.78  1.19
+LifeStyle_noleak  1.01  1.49  2.19  3.80
+Wine_red          0.65  0.98  1.51  2.88
+Wine_white        0.96  1.37  2.24  3.97
+beta              0.10  0.25  0.50  1.00
+dataset                                 
+Abalone          -0.29 -0.29 -0.34 -0.30
+California_5k     0.52  0.89  0.76  1.25
+Concrete         -0.49 -0.18 -0.53 -0.10
+LifeStyle_noleak  0.38  0.86  0.87  0.23
+Wine_red         -0.82 -0.51 -0.64 -0.62
+Wine_white        0.18  0.50  0.55  0.33
+       picp  wis_ratio    win      d
+beta                                
+0.10  0.741      1.202  0.223  0.023
+0.25  0.883      1.152  0.258  0.100
+0.50  0.897      1.223  0.221  0.133
+1.00  0.899      1.829  0.062  0.000
+conf picp med 0.9184225806309985 0.9085809324162784

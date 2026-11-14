@@ -1,0 +1,30 @@
+Pilote : beta=1.0, width_mode=winkler, Ridge/KNN/DecisionTree, seeds 42-43, taux 10/30/50/70. Comparaison aux memes cellules v2.
+== lambda=1 ==
+      dataset variant  n  picp  picp_confg  wis_ratio  win_pct  dRMSE
+      Abalone v2 b0.1 24 0.575       0.930      1.358   16.667 -0.557
+      Abalone v2 b0.5 24 0.897       0.930      1.145   16.667 -0.243
+      Abalone v2 b1.0 24 0.889       0.930      1.720    4.167 -0.119
+      Abalone     NEW 24 0.892       0.930      0.964   87.500 -1.187
+California_5k v2 b0.1 24 0.257       0.928      2.191    0.000  2.740
+California_5k v2 b0.5 24 0.876       0.928      0.979   75.000  3.614
+California_5k v2 b1.0 24 0.900       0.928      1.064   12.500  3.194
+California_5k     NEW 24 0.885       0.928      0.950   87.500  2.798
+     Concrete v2 b0.1 24 0.575       0.933      1.386   12.500  0.071
+     Concrete v2 b0.5 24 0.899       0.933      0.998   54.167 -0.705
+     Concrete v2 b1.0 24 0.889       0.933      1.322   20.833 -0.321
+     Concrete     NEW 24 0.868       0.933      0.922   70.833 -0.843
+     Wine_red v2 b0.1 24 0.852       0.941      0.921   75.000 -0.084
+     Wine_red v2 b0.5 24 0.912       0.941      1.567    0.000 -0.080
+     Wine_red v2 b1.0 24 0.891       0.941      2.555    0.000  0.063
+     Wine_red     NEW 24 0.874       0.941      0.875   83.333 -4.067
+   Wine_white v2 b0.1 24 0.895       0.919      1.017   41.667  0.651
+   Wine_white v2 b0.5 24 0.906       0.919      1.961    0.000  0.784
+   Wine_white v2 b1.0 24 0.908       0.919      3.577    0.000  0.777
+   Wine_white     NEW 24 0.900       0.919      0.989   70.833  0.644
+== lambda=0.2 (NEW uniquement) ==
+      dataset variant  n  picp  picp_confg  wis_ratio  win_pct  dRMSE
+      Abalone     NEW 24 0.894       0.930      0.965   95.833 -0.321
+California_5k     NEW 24 0.890       0.928      0.954   87.500  3.700
+     Concrete     NEW 24 0.854       0.933      0.910   75.000 -0.909
+     Wine_red     NEW 24 0.878       0.941      0.894   83.333 -1.778
+   Wine_white     NEW 24 0.901       0.919      0.986   62.500  0.778

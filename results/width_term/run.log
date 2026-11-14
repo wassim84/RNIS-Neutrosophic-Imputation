@@ -1,0 +1,17 @@
+
+Concrete 280 err 0 time 238.0
+{'CatBoost': 3.01, 'DecisionTree': 0.13, 'ElasticNet': 0.16, 'ExtraTrees': 0.91, 'GradientBoosting': 0.5, 'KNN': 0.19, 'Lasso': 0.19, 'LightGBM': 0.2, 'LinearRegression': 0.4, 'MLP': 4.32, 'RandomForest': 1.07, 'Ridge': 0.25, 'SVR': 0.21, 'XGBoost': 0.36}
+
+Wine_red 280 err 0 time 303.2
+{'CatBoost': 3.17, 'DecisionTree': 0.15, 'ElasticNet': 0.16, 'ExtraTrees': 1.08, 'GradientBoosting': 0.79, 'KNN': 0.18, 'Lasso': 0.36, 'LightGBM': 0.32, 'LinearRegression': 0.52, 'MLP': 5.87, 'RandomForest': 1.45, 'Ridge': 0.4, 'SVR': 0.35, 'XGBoost': 0.38}
+
+Abalone 280 err 0 time 362.8
+{'CatBoost': 4.06, 'DecisionTree': 0.31, 'ElasticNet': 0.26, 'ExtraTrees': 1.88, 'GradientBoosting': 1.28, 'KNN': 0.3, 'Lasso': 0.3, 'LightGBM': 0.31, 'LinearRegression': 0.5, 'MLP': 4.47, 'RandomForest': 2.72, 'Ridge': 0.27, 'SVR': 1.06, 'XGBoost': 0.42}
+Wine_white 280 err 0 time 487.8
+{'CatBoost': 4.47, 'DecisionTree': 0.24, 'ElasticNet': 0.17, 'ExtraTrees': 1.97, 'GradientBoosting': 1.57, 'KNN': 0.38, 'Lasso': 0.31, 'LightGBM': 0.37, 'LinearRegression': 0.5, 'MLP': 8.37, 'RandomForest': 3.49, 'Ridge': 0.43, 'SVR': 1.64, 'XGBoost': 0.48}
+California_5k 280 err 0 time 611.3
+{'CatBoost': 4.89, 'DecisionTree': 0.21, 'ElasticNet': 0.18, 'ExtraTrees': 2.09, 'GradientBoosting': 1.71, 'KNN': 0.18, 'Lasso': 0.27, 'LightGBM': 0.36, 'LinearRegression': 0.39, 'MLP': 14.51, 'RandomForest': 3.45, 'Ridge': 0.27, 'SVR': 1.54, 'XGBoost': 0.53}
+Adult 280 err 0 time 1984.4
+{'CatBoost': 9.97, 'DecisionTree': 0.63, 'ElasticNet': 0.38, 'ExtraTrees': 8.49, 'GradientBoosting': 5.77, 'KNN': 1.44, 'Lasso': 0.4, 'LightGBM': 0.94, 'LinearRegression': 0.96, 'MLP': 13.91, 'RandomForest': 11.9, 'Ridge': 0.65, 'SVR': 42.92, 'XGBoost': 0.87}
+LifeStyle_noleak 280 err 0 time 6497.7
+{'CatBoost': 21.0, 'DecisionTree': 2.18, 'ElasticNet': 2.54, 'ExtraTrees': 26.92, 'GradientBoosting': 32.19, 'KNN': 2.88, 'Lasso': 2.39, 'LightGBM': 1.77, 'LinearRegression': 2.82, 'MLP': 133.69, 'RandomForest': 59.02, 'Ridge': 1.67, 'SVR': 33.29, 'XGBoost': 2.53}

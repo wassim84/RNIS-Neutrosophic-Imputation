@@ -1,0 +1,52 @@
+{
+    "dataset_path": "data/stats.csv",
+    "target_main": "Happiness",
+    "feature_max_corr": "GDP per capita (current US$)",
+    "missingness": {
+        "start": 10,
+        "end": 10,
+        "step": 10
+    },
+    "statistical_imputers": [
+        "mean"
+    ],
+    "regressors": [
+        "LinearRegression"
+    ],
+    "target_models": [
+        "LinearRegression"
+    ],
+    "neutrosophic": {
+        "T": 0.9,
+        "I": 0.07,
+        "F": 0.03,
+        "alpha": 0.1,
+        "beta": 0.1,
+        "gamma": 0.1,
+        "model_candidates": [
+            "LinearRegression"
+        ]
+    },
+    "tif_step": 0.5,
+    "ga": {
+        "population_size": 2,
+        "generations": 1,
+        "crossover_prob": 0.5,
+        "mutation_rate": 0.02,
+        "sample_size": 10,
+        "stop_on_improvement": false
+    },
+    "baseline_cv_folds": 2,
+    "outdir": "results/test_phase2",
+    "seed": 42,
+    "mysql": {
+        "host": "localhost",
+        "user": "root",
+        "password": "",
+        "database": "missingdata"
+    },
+    "grid_search": {
+        "enabled": true,
+        "cv": 2
+    }
+}

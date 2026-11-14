@@ -1,0 +1,49 @@
+{
+    "dataset_path": "data/Life_Style_Data_1_percent.csv",
+    "target_main": "Calories_Burned",
+    "feature_max_corr": "Session_Duration (hours)",
+    "missingness": {
+        "start": 10,
+        "end": 10,
+        "step": 10
+    },
+    "statistical_imputers": [
+        "mean"
+    ],
+    "regressors": [
+        "RandomForest"
+    ],
+    "mysql": {
+        "host": "localhost",
+        "user": "root",
+        "password": "",
+        "database": "missingdata"
+    },
+    "neutrosophic": {
+        "T": 0.9,
+        "I": 0.07,
+        "F": 0.03,
+        "alpha": 0.1,
+        "beta": 0.1,
+        "gamma": 0.1
+    },
+    "tif_step": 0.5,
+    "ga": {
+        "population_size": 2,
+        "generations": 1,
+        "crossover_prob": 0.5,
+        "mutation_rate": 0.02,
+        "sample_size": 10,
+        "stop_on_improvement": true
+    },
+    "baseline_cv_folds": 2,
+    "outdir": "results/compare_test",
+    "seed": 42,
+    "feature_selection": {
+        "enabled": true,
+        "method": "rfe",
+        "n_features_to_select": 5,
+        "step": 1,
+        "rfe_estimator": "RandomForest"
+    }
+}
