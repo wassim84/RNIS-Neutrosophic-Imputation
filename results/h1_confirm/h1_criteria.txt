@@ -1,0 +1,22 @@
+Campagne : results/h1_confirm
+runs valides : 1960  erreurs : 0  datasets : 7  seeds : [42, 43, 44, 45, 46]
+rho moyen par dataset : {'Abalone': 0.37, 'Adult': 0.63, 'California_5k': 0.54, 'Concrete': 0.52, 'LifeStyle_noleak': 0.81, 'Wine_red': 0.4, 'Wine_white': 0.45}  part rho=0 : 0.273
+
+(a) gain RMSE médian global : +0.269 %  (moyen +1.732 %, cellules gagnantes 0.714)  -> OUI
+(b) datasets avec gain médian > 0 : 7/7  -> pré-déclaré (>= 5/7) : OUI ; strict 7/7 : OUI
+(c) dégradation significative (Holm < 0.05, gain < 0) : aucune  -> OUI
+    par dataset (Wilcoxon bilatéral sur 56 cellules, Holm sur 7) :
+      LifeStyle_noleak  gain méd  +3.086 %  win 0.91  p 2.33e-10  p_Holm 1.63e-09
+      Concrete          gain méd  +0.479 %  win 0.68  p 7.71e-03  p_Holm 2.31e-02
+      Wine_white        gain méd  +0.293 %  win 0.86  p 9.15e-08  p_Holm 4.57e-07
+      Wine_red          gain méd  +0.160 %  win 0.59  p 1.17e-01  p_Holm 2.34e-01
+      Abalone           gain méd  +0.009 %  win 0.52  p 3.24e-01  p_Holm 3.24e-01
+      California_5k     gain méd  +0.101 %  win 0.57  p 8.75e-04  p_Holm 3.50e-03
+      Adult             gain méd  +0.102 %  win 0.88  p 5.11e-10  p_Holm 3.06e-09
+(d) Wilcoxon unilatéral neutro < regression sur 7 moyennes : p = 0.0078 (7/7 datasets plus bas)
+    Friedman reg/scalaire/neutro : chi2 = 10.57, p = 0.0051 ; rangs moyens reg 3.00 / scalaire 1.57 / neutro 1.43, CD = 1.25  -> OUI
+
+H1 (critères pré-déclarés) : SOUTENUE
+
+Référence G:\Python\RNIS-Neutrosophic-Imputation\results\width_term (joint v2.3) : gain médian global regression -> neutro = -0.257 %
+neutro decoupled_cv vs joint, gain médian % par dataset : {'Abalone': 0.924, 'Adult': 0.311, 'California_5k': 0.288, 'Concrete': 1.58, 'LifeStyle_noleak': 0.324, 'Wine_red': 2.165, 'Wine_white': 0.536}

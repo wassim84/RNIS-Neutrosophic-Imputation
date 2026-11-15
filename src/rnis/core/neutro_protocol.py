@@ -148,6 +148,59 @@ def interval_metrics(x_true, lo, hi, coverage=0.90):
     return picp, mpiw, wis
 
 
+def centre_fitness(theta, x_hat, x_true, groups, K, weights, eta):
+    """Fitness du centre seul : RMSE normalisee + L2 sur (T, F). I n'intervient pas."""
+    tif = decode(theta, K)
+    T, I, F = tif[groups].T
+    c = x_hat * (1.0 + weights[0] * T - weights[2] * F)
+    sd = np.std(x_true) + 1e-12
+    return np.sqrt(np.mean((x_true - c) ** 2)) / sd + eta * np.mean(tif[:, 0] ** 2 + tif[:, 2] ** 2)
+
+
+def fit_width_given_centre(theta, K, fit_objective, seed, ga_kw):
+    """Etape 2 : T et F geles, le GA optimise les K degres I avec la fitness complete."""
+    tif0 = decode(np.asarray(theta, dtype=float), K).copy()
+
+    def f_I(I):
+        t = tif0.copy(); t[:, 1] = I
+        return fit_objective(t.ravel())
+
+    I_star = ga_fit(f_I, n_genes=K, seed=seed + 1, **ga_kw)
+    tif0[:, 1] = I_star
+    return tif0.ravel()
+
+
+def fit_decoupled(x_hat, x_true, groups, K, fit_objective, weights, eta, seed, ga_kw):
+    """
+    Variante a centre decouple (pre-declaree pour H1) :
+      etape 1 : (T_k, F_k) optimises sur la seule RMSE de V (le terme de largeur ne tire plus le centre) ;
+      etape 2 : I_k optimises avec la fitness complete, centre gele.
+    """
+    th1 = ga_fit(lambda th: centre_fitness(th, x_hat, x_true, groups, K, weights, eta), n_genes=3 * K, seed=seed, **ga_kw)
+    return fit_width_given_centre(th1, K, fit_objective, seed, ga_kw)
+
+
+def cv_shrinkage(x_hat, x_true, groups, K, weights, eta, seed, ga_kw, rho_grid=(0.0, 0.25, 0.5, 0.75, 1.0), n_folds=5):
+    """
+    Retrecissement du deplacement neutrosophique choisi par validation croisee INTERNE a V :
+    pour chaque pli, (T, F) sont calibres sur les autres plis et le deplacement rho * (alpha T - gamma F)
+    est evalue sur le pli tenu a l'ecart. rho = 0 rend la regression ; en cas d'egalite, le plus petit rho.
+    Le test n'est jamais utilise.
+    """
+    from sklearn.model_selection import KFold
+    rho_grid = np.asarray(rho_grid, dtype=float)
+    sse = np.zeros(len(rho_grid))
+    for j, (tr, te) in enumerate(KFold(n_folds, shuffle=True, random_state=seed).split(x_hat)):
+        th = ga_fit(lambda t: centre_fitness(t, x_hat[tr], x_true[tr], groups[tr], K, weights, eta),
+                    n_genes=3 * K, seed=seed + 10 + j, **ga_kw)
+        tif = decode(th, K)
+        shift = (weights[0] * tif[:, 0] - weights[2] * tif[:, 2])[groups[te]]
+        pred = x_hat[te][None, :] * (1.0 + rho_grid[:, None] * shift[None, :])
+        sse += np.sum((x_true[te][None, :] - pred) ** 2, axis=1)
+    best = np.flatnonzero(sse <= sse.min() * (1 + 1e-12))[0]
+    return float(rho_grid[best])
+
+
 _FS_CACHE = {}
 
 
@@ -330,7 +383,24 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
     def fit_objective(theta):
         return fitness(theta, x_hat_val, x_true_val, groups_val, K, target_cov=target_cov, lam=lam, eta=eta, weights=(a_w, b_w, g_w), width_mode=width_mode)
 
-    theta_star = ga_fit(fit_objective, n_genes=3 * K, pop=pop, gens=gens, cx=cx, mut=mut, sigma=sigma, k=k_tourn, seed=seed)
+    centre_mode = str(fit_cfg.get("centre_mode", "joint"))
+    shrink_rho = 1.0
+    if centre_mode == "joint":
+        theta_star = ga_fit(fit_objective, n_genes=3 * K, pop=pop, gens=gens, cx=cx, mut=mut, sigma=sigma, k=k_tourn, seed=seed)
+    elif centre_mode in ("decoupled", "decoupled_cv"):
+        ga_kw = dict(pop=pop, gens=gens, cx=cx, mut=mut, sigma=sigma, k=k_tourn)
+        theta_star = fit_decoupled(x_hat_val, x_true_val, groups_val, K, fit_objective, (a_w, b_w, g_w), eta, seed, ga_kw)
+        if centre_mode == "decoupled_cv":
+            shrink_rho = cv_shrinkage(x_hat_val, x_true_val, groups_val, K, (a_w, b_w, g_w), eta, seed, ga_kw,
+                                      rho_grid=fit_cfg.get("rho_grid", [0.0, 0.25, 0.5, 0.75, 1.0]),
+                                      n_folds=int(fit_cfg.get("cv_folds", 5)))
+            theta_star = theta_star.reshape(K, 3).copy()
+            theta_star[:, [0, 2]] *= shrink_rho
+            theta_star = theta_star.ravel()
+            # I est re-optimise pour le centre retreci (T, F geles)
+            theta_star = fit_width_given_centre(theta_star, K, fit_objective, seed, ga_kw)
+    else:
+        raise ValueError(f"centre_mode inconnu : {centre_mode}")
     c_k = scalar_calibration(x_hat_val, x_true_val, groups_val, K=K)
 
     # Baselines d'intervalle conformes calibrees sur V (memes donnees que le GA)
@@ -510,6 +580,7 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
         "shift_per_group": shift_per_group,
         "n_per_group": n_per_group,
         "K": K,
+        "shrink_rho": shrink_rho,
         "edges": edges,
         "c_k": c_k,
         "test_missing_idx": test_missing_idx,

@@ -247,3 +247,25 @@ def test_11_drop_columns_removes_feature(synthetic_dataset):
     cfg2 = dict(cfg, drop_columns=[extra])
     res = run_level(df, cfg2, rate=30, regressor_name="Ridge", seed=42)
     assert np.isfinite(res["rmse_imp_reg"]) and 0.0 <= res["picp_conf"] <= 1.0
+
+
+def test_12_decoupled_cv_centre_mode(synthetic_dataset):
+    """H1 : centre decouple + retrecissement CV, avec la fitness Winkler pour I ; deterministe a seed = 42."""
+    df, cfg = synthetic_dataset
+    fit = dict(cfg["fitness"], width_mode="winkler", centre_mode="decoupled_cv")
+    fit["lambda"] = 0.2
+    cfg2 = dict(cfg, fitness=fit)
+    r1 = run_level(df, cfg2, rate=30, regressor_name="Ridge", seed=42)
+    r2 = run_level(df, cfg2, rate=30, regressor_name="Ridge", seed=42)
+    assert r1["shrink_rho"] in (0.0, 0.25, 0.5, 0.75, 1.0)
+    assert np.array_equal(r1["theta_star"], r2["theta_star"])
+    assert np.isfinite(r1["rmse_imp_neutro"]) and 0.0 <= r1["picp_neutro"] <= 1.0
+    # mode par defaut inchange : joint, rho = 1
+    assert run_level(df, cfg, rate=30, regressor_name="Ridge", seed=42)["shrink_rho"] == 1.0
+
+
+def test_13_unknown_centre_mode_raises(synthetic_dataset):
+    df, cfg = synthetic_dataset
+    cfg2 = dict(cfg, fitness=dict(cfg["fitness"], centre_mode="bogus"))
+    with pytest.raises(ValueError):
+        run_level(df, cfg2, rate=30, regressor_name="Ridge", seed=42)

@@ -30,6 +30,17 @@ done
 RESULTS_DIR=results/width_term python scripts/experiments/analyze_multi_dataset.py
 ```
 
+H1 variant (decoupled centre + CV shrinkage, pre-registered in `results/h1_pilot/PREREGISTRATION_H1.md`):
+same settings plus `CENTRE_MODE=decoupled_cv`, results in `results/h1_confirm/`.
+
+```bash
+export BETA=1.0 WIDTH_MODE=winkler LAMBDA=0.2 CENTRE_MODE=decoupled_cv
+for d in LifeStyle_noleak Concrete Wine_white Wine_red Abalone California_5k Adult; do
+  python scripts/experiments/run_multi_dataset.py $d all 5 10,30,50,70 results/h1_confirm/res_$d.csv
+done
+RESULTS_DIR=results/h1_confirm python scripts/experiments/h1_criteria.py
+```
+
 Regenerate the reports and figures 4–7 from those results:
 
 ```bash

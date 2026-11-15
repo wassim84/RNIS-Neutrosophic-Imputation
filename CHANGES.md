@@ -118,3 +118,18 @@ Les 9 tests stricts sont valides avec succes (9 passed) :
 | `phase2_neutrosophic_ga.py` | Nouvelles colonnes dans les CSV de synthèse. |
 | `scripts/experiments/run_multi_dataset.py` | Campagne 7 datasets × 14 régresseurs × 4 taux × 5 seeds (variable `BETA` pour la sensibilité à $\beta$). |
 | `tests/test_neutro_protocol.py` | Tests 10 (quantile conforme, PICP/MPIW/Winkler) et 11 (`drop_columns`). |
+
+---
+
+## 4. Variante H1 : centre découplé + rétrécissement CV (2026-11-15)
+
+Portage de la variante `decoupled_cv` (PR 4 de RNIS.Life_Style_Data). Le mode par défaut `joint` (v2.3) est inchangé.
+
+| Fichier | Modification |
+| :--- | :--- |
+| `neutro_protocol.py` | `fitness.centre_mode` ∈ {`joint` (défaut), `decoupled`, `decoupled_cv`}. `decoupled` : (T, F) calibrés par le GA sur la seule RMSE de V (+ L2), puis I calibré avec la fitness complète (Winkler) à centre gelé. `decoupled_cv` : en plus, le déplacement α T − γ F est rétréci par ρ ∈ {0, .25, .5, .75, 1} choisi par 5-fold CV interne à V (plus petit ρ en cas d'égalité), puis I est ré-optimisé. Nouvelles fonctions `centre_fitness`, `fit_width_given_centre`, `fit_decoupled`, `cv_shrinkage` ; `run_level` renvoie `shrink_rho`. |
+| `scripts/experiments/run_multi_dataset.py` | Variables `CENTRE_MODE` et `SEED0` (défaut 42) ; colonne `shrink_rho`. |
+| `scripts/experiments/h1_criteria.py` | Critères H1 pré-déclarés (a)–(d) : gain médian, nombre de datasets, Holm, Wilcoxon + Friedman. |
+| `results/h1_pilot/` | Pré-registration et pilote de développement (seeds 1042-1043), repris de la PR. |
+| `results/h1_confirm/` | Campagne confirmatoire seeds 42-46, relancée dans ce dépôt. |
+| `tests/test_neutro_protocol.py` | Tests 12 (`decoupled_cv` déterministe, ρ dans la grille, défaut `joint` inchangé) et 13 (`centre_mode` inconnu). |
