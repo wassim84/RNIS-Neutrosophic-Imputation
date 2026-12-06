@@ -1,0 +1,27 @@
+{
+  "name": "Parkinsons",
+  "csv": "data/paper2/Parkinsons.csv",
+  "domain": "Médical",
+  "role": "simulated",
+  "target": "total_UPDRS",
+  "masked_features": [
+    "age",
+    "PPE"
+  ],
+  "drop_columns": [
+    "motor_UPDRS"
+  ],
+  "id_columns": [],
+  "split_mode": "group",
+  "group_col": "subject",
+  "mar_driver": {
+    "age": "Shimmer:APQ11",
+    "PPE": "Shimmer:APQ11"
+  },
+  "native_missing": false,
+  "source": "https://archive.ics.uci.edu/dataset/189",
+  "license": "CC BY 4.0",
+  "citation": "Tsanas, A., Little, M. (2009). Parkinsons Telemonitoring. UCI. https://doi.org/10.24432/C5ZS3N",
+  "status": "f_max à confirmer (calcul fait sur un miroir agrégé de 990 lignes, à refaire sur le fichier UCI)",
+  "notes": "motor_UPDRS = sous-échelle de total_UPDRS (fuite). Split par patient (42 sujets). Gardé volontairement comme cas « f_max faible » (décision du 2026-12-06)."
+}

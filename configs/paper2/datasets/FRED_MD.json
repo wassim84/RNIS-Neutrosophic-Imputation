@@ -1,0 +1,36 @@
+{
+  "name": "FRED_MD",
+  "csv": "data/paper2/FRED_MD.csv",
+  "domain": "Macro-économie",
+  "role": "native",
+  "target": "INDPRO",
+  "masked_features": [
+    "IPMANSICS",
+    "PAYEMS"
+  ],
+  "drop_columns": [
+    "IPFINAL",
+    "IPCONGD",
+    "IPDCONGD",
+    "IPNCONGD",
+    "IPBUSEQ",
+    "IPMAT",
+    "IPDMAT",
+    "IPNMAT",
+    "IPFUELS",
+    "CUMFNS"
+  ],
+  "id_columns": [],
+  "split_mode": "chrono",
+  "time_col": "t",
+  "mar_driver": {
+    "IPMANSICS": "UNRATE",
+    "PAYEMS": "UNRATE"
+  },
+  "native_missing": true,
+  "source": "https://www.stlouisfed.org/research/economists/mccracken/fred-databases",
+  "license": "Conditions FRED (citer McCracken et Ng)",
+  "citation": "McCracken, M. W., Ng, S. (2016). FRED-MD. JBES 34(4), 574-589.",
+  "status": "f_max à confirmer",
+  "notes": "Séries transformées par tcode. Sous-indices de production retirés (agrégés dans INDPRO, fuite quasi comptable) : liste à relire. Split chronologique."
+}

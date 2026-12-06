@@ -1,0 +1,22 @@
+{
+  "name": "Diabetes",
+  "csv": "data/paper2/Diabetes.csv",
+  "domain": "Médical (contrôle petit n)",
+  "role": "simulated",
+  "target": "progression",
+  "masked_features": [
+    "bmi",
+    "s5"
+  ],
+  "drop_columns": [],
+  "split_mode": "random",
+  "mar_driver": {
+    "bmi": "s4",
+    "s5": "s4"
+  },
+  "source": "sklearn.datasets.load_diabetes",
+  "license": "BSD (scikit-learn)",
+  "citation": "Efron, B., Hastie, T., Johnstone, I., Tibshirani, R. (2004). Least angle regression. Annals of Statistics 32(2).",
+  "status": "f_max calculée par prepare_datasets.py : à relire",
+  "notes": "Cas limite : 442 lignes, ~100 lignes observées à 70 %. Optionnel."
+}

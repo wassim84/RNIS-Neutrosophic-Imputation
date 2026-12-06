@@ -1,0 +1,38 @@
+{
+  "name": "CNNpred_SP",
+  "csv": "data/paper2/CNNpred_SP.csv",
+  "domain": "Bourse",
+  "role": "native",
+  "target": "ret",
+  "masked_features": [
+    "WFC",
+    "JPM"
+  ],
+  "drop_columns": [
+    "ROC_5",
+    "ROC_10",
+    "ROC_15",
+    "ROC_20",
+    "DJI",
+    "NYSE",
+    "IXIC",
+    "RUT",
+    "S&P-F",
+    "DJI-F",
+    "NASDAQ-F",
+    "RUSSELL-F"
+  ],
+  "id_columns": [],
+  "split_mode": "chrono",
+  "time_col": "t",
+  "mar_driver": {
+    "WFC": "GE",
+    "JPM": "GE"
+  },
+  "native_missing": true,
+  "source": "https://archive.ics.uci.edu/dataset/554",
+  "license": "CC BY 4.0",
+  "citation": "Hoseinzade, E., Haratizadeh, S. (2019). CNNpred. Expert Systems with Applications 129, 273-285. https://doi.org/10.24432/C55P70",
+  "status": "f_max calculée par prepare_datasets.py : à relire",
+  "notes": "Reconstruction contemporaine du rendement S&P 500 à partir des grandes actions, des marchés étrangers, des taux et des matières premières. ROC_k contiennent le rendement du jour (fuite). Indices et futures américains retirés : |r| > 0,9 avec la cible, la tâche deviendrait triviale. NA réels : jours fériés des autres places (CAD, JPY, CNY, GBP ~24 %)."
+}

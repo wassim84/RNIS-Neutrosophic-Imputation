@@ -1,0 +1,28 @@
+{
+  "name": "NHANES",
+  "csv": "data/paper2/NHANES.csv",
+  "domain": "Santé publique",
+  "role": "native",
+  "target": "LBXGH",
+  "masked_features": [
+    "LBXGLU",
+    "BMXWAIST"
+  ],
+  "drop_columns": [
+    "LBXSGL"
+  ],
+  "id_columns": [
+    "SEQN"
+  ],
+  "split_mode": "random",
+  "mar_driver": {
+    "LBXGLU": "RIDAGEYR",
+    "BMXWAIST": "RIDAGEYR"
+  },
+  "native_missing": true,
+  "source": "https://wwwn.cdc.gov/nchs/nhanes/search/DataPage.aspx?Cycle=2013-2014",
+  "license": "Domaine public (CDC/NCHS)",
+  "citation": "CDC/NCHS. National Health and Nutrition Examination Survey 2013-2014.",
+  "status": "f_max à confirmer",
+  "notes": "LBXGLU (glucose à jeun) mesuré seulement dans le sous-échantillon du matin : NA réels MAR. LBXSGL (glucose sérique) retiré par défaut, quasi doublon de f_max à confirmer par leakage.py. Poids de sondage non utilisés."
+}
