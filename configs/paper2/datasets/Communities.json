@@ -1,0 +1,26 @@
+{
+  "name": "Communities",
+  "csv": "data/paper2/Communities.csv",
+  "domain": "Économie / social",
+  "role": "native",
+  "target": "ViolentCrimesPerPop",
+  "masked_features": [
+    "PctKids2Par",
+    "PctIlleg"
+  ],
+  "drop_columns": [],
+  "id_columns": [
+    "state"
+  ],
+  "split_mode": "random",
+  "mar_driver": {
+    "PctKids2Par": "population",
+    "PctIlleg": "population"
+  },
+  "native_missing": true,
+  "source": "https://archive.ics.uci.edu/dataset/183",
+  "license": "CC BY 4.0",
+  "citation": "Redmond, M. (2002). Communities and Crime. UCI. https://doi.org/10.24432/C53W3X",
+  "status": "f_max à confirmer",
+  "notes": "22 variables police (LEMAS) NA pour 1 675 communes : NA réels structurels."
+}

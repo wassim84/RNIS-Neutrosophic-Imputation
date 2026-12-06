@@ -1,0 +1,23 @@
+{
+  "name": "BodyPerformance",
+  "csv": "data/paper2/BodyPerformance.csv",
+  "domain": "Sport",
+  "role": "simulated",
+  "target": "broad_jump_cm",
+  "masked_features": [
+    "gripForce",
+    "sit-ups_counts"
+  ],
+  "drop_columns": [],
+  "split_mode": "random",
+  "mar_driver": {
+    "gripForce": "gender",
+    "sit-ups_counts": "gender"
+  },
+  "source": "Kaggle kukuroo3/body-performance-data (Korea Sports Promotion Foundation, data.go.kr)",
+  "license": "À vérifier (miroir Kaggle)",
+  "citation": "Korea Sports Promotion Foundation. Body performance data (via Kaggle, kukuroo3).",
+  "status": "f_max calculée sur un miroir partiel (2 049 lignes sur 13 393) : à refaire sur le fichier complet",
+  "notes": "class (A-D) dérivée des tests, retirée dans prepare.py.",
+  "subsample": 5000
+}

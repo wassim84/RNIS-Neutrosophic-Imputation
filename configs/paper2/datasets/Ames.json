@@ -1,0 +1,27 @@
+{
+  "name": "Ames",
+  "csv": "data/paper2/Ames.csv",
+  "domain": "Économie (immobilier)",
+  "role": "native",
+  "target": "SalePrice",
+  "masked_features": [
+    "Gr_Liv_Area",
+    "Garage_Area"
+  ],
+  "drop_columns": [
+    "1st_Flr_SF",
+    "2nd_Flr_SF",
+    "Low_Qual_Fin_SF"
+  ],
+  "split_mode": "random",
+  "mar_driver": {
+    "Gr_Liv_Area": "TotRms_AbvGrd",
+    "Garage_Area": "TotRms_AbvGrd"
+  },
+  "native_missing": true,
+  "source": "https://decock.sites.truman.edu/ames-housing-data-set/ (paquet CRAN AmesHousing)",
+  "license": "Non affichée : citer l'article",
+  "citation": "De Cock, D. (2011). Ames, Iowa: Alternative to the Boston Housing Data. JSE 19(3). https://doi.org/10.1080/10691898.2011.11889627",
+  "status": "f_max vérifiée sur le paquet CRAN AmesHousing (leakage.py) : à relire",
+  "notes": "Gr_Liv_Area = 1st_Flr_SF + 2nd_Flr_SF + Low_Qual_Fin_SF exactement (MICE la retrouvait avec RMSE 0 au test de fumée) : composantes retirées. Overall_Qual plus corrélée à la cible mais ordinale (1-10) : gardée comme feature. Lot_Frontage, Garage_Yr_Blt : NA réels."
+}

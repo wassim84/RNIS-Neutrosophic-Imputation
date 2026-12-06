@@ -1,0 +1,34 @@
+{
+  "name": "Lahman",
+  "csv": "data/paper2/Lahman.csv",
+  "domain": "Sport",
+  "role": "native",
+  "target": "R",
+  "masked_features": [
+    "H",
+    "RBI"
+  ],
+  "drop_columns": [
+    "AB"
+  ],
+  "id_columns": [
+    "yearID"
+  ],
+  "split_mode": "group",
+  "group_col": "player_code",
+  "mar_driver": {
+    "H": "G",
+    "RBI": "G"
+  },
+  "native_missing": true,
+  "prepare": {
+    "min_year": 1920,
+    "min_ab": 100
+  },
+  "source": "https://sabr.org/lahman-database/ (paquet CRAN Lahman)",
+  "license": "CC BY-SA 3.0",
+  "citation": "Lahman, S. Lahman Baseball Database. SABR.",
+  "status": "f_max calculée par prepare_datasets.py : à relire",
+  "notes": "Une ligne = saison-joueur ; split par joueur. CS, SF, GIDP, IBB partiellement non enregistrés selon l'époque (NA réels). AB retiré : |r(AB, H)| > 0,94 (règle v2.6 du doublon de f_max).",
+  "subsample": 5000
+}

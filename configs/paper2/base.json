@@ -1,0 +1,175 @@
+{
+  "_comment": "Protocole du papier 2 = protocole v2.6 (config_h1.json : beta=1, Winkler, lambda=0.2, centre découplé + rétrécissement CV, K=5) + pistes P2-P11.",
+  "seed": 42,
+  "test_size": 0.25,
+  "val_frac": 0.2,
+  "neutrosophic": {
+    "alpha": 0.1,
+    "beta": 1.0,
+    "gamma": 0.1
+  },
+  "grouping": {
+    "n_clusters": 5,
+    "score": "imputed",
+    "min_per_group": 5
+  },
+  "fitness": {
+    "target_coverage": 0.9,
+    "lambda": 0.2,
+    "eta": 0.01,
+    "width_mode": "winkler",
+    "centre_mode": "decoupled_cv",
+    "rho_grid": [
+      0.0,
+      0.25,
+      0.5,
+      0.75,
+      1.0
+    ],
+    "cv_folds": 5,
+    "skip_redundant_ga": true,
+    "scalar_shrink": false
+  },
+  "ga": {
+    "population_size": 30,
+    "generations": 50,
+    "crossover_prob": 0.5,
+    "mutation_rate": 0.02,
+    "tournament_k": 3,
+    "sigma": 0.1
+  },
+  "feature_selection": {
+    "enabled": true,
+    "method": "ga",
+    "alpha_penalty": 0.01,
+    "ga_pop": 30,
+    "ga_gen": 20,
+    "cx_pb": 0.7,
+    "mut_pb": 0.02
+  },
+  "missingness": {
+    "mechanisms": [
+      "MCAR",
+      "MAR",
+      "MNAR"
+    ],
+    "rates": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70
+    ],
+    "strength": 1.0
+  },
+  "regressors": [
+    "LinearRegression",
+    "Ridge",
+    "Lasso",
+    "ElasticNet",
+    "KNN",
+    "DecisionTree",
+    "RandomForest",
+    "ExtraTrees",
+    "GradientBoosting",
+    "XGBoost",
+    "LightGBM",
+    "CatBoost",
+    "SVR",
+    "MLP"
+  ],
+  "seeds": {
+    "pilot": [
+      1042,
+      1043
+    ],
+    "confirm": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ]
+  },
+  "datasets": [
+    "Parkinsons",
+    "NHANES",
+    "BodyPerformance",
+    "Lahman",
+    "Communities",
+    "Ames",
+    "CNNpred_SP",
+    "FRED_MD"
+  ],
+  "optional_datasets": [
+    "Diabetes"
+  ],
+  "downstream": true,
+  "baselines": {
+    "point": [
+      "mean",
+      "median",
+      "most_frequent",
+      "knn",
+      "mice",
+      "missforest",
+      "gain"
+    ],
+    "cqr": true,
+    "knn_k": 5,
+    "mice_max_iter": 10,
+    "missforest_trees": 100,
+    "missforest_max_iter": 5
+  },
+  "runtime": {
+    "n_jobs": 8,
+    "inner_n_jobs": 1
+  },
+  "variants": {
+    "main": {},
+    "fmax_only": {
+      "_masked": "fmax"
+    },
+    "no_gafs": {
+      "feature_selection.enabled": false
+    },
+    "joint": {
+      "fitness.centre_mode": "joint"
+    },
+    "scalar_shrink": {
+      "fitness.scalar_shrink": true
+    },
+    "K1": {
+      "grouping.n_clusters": 1
+    },
+    "K3": {
+      "grouping.n_clusters": 3
+    },
+    "K8": {
+      "grouping.n_clusters": 8
+    },
+    "folds3": {
+      "fitness.cv_folds": 3
+    },
+    "folds10": {
+      "fitness.cv_folds": 10
+    },
+    "rho_fine": {
+      "fitness.rho_grid": [
+        0.0,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+        1.0
+      ]
+    }
+  }
+}

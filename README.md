@@ -50,6 +50,12 @@ PYTHONPATH=src python -m rnis.reports.build_reports_winkler
 `src/rnis/reports/build_word_reports.py` and `generate_avancement_docx.py` are the v1 report builders;
 their figures are hard-coded and outdated.
 
+## 📄 Deuxième papier (squelette)
+
+Plan de travail, datasets et commandes : `docs/paper2/PLAN_PAPIER2.md`. Code : `src/rnis/paper2/`,
+`scripts/paper2/`, fiches `configs/paper2/datasets/`. Les données se téléchargent avec
+`python scripts/paper2/download_datasets.py` (non versionnées, dans `data/paper2/`).
+
 ## 📋 Prerequisites
 
 Ensure you have **Python 3.8+** installed.
