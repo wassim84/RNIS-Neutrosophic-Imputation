@@ -7,7 +7,7 @@ subtitle: "Code, campagne, rédaction et calendrier (6 décembre 2026)"
 
 Le deuxième papier reprend la méthode du papier v2.6 sans la changer (GA neutrosophique à $3K$ gènes, terme de Winkler, centre découplé avec rétrécissement CV, GA-FS) et réalise les travaux que v2.6 annonce sans les faire (pistes P1 à P11 du document *RNIS_Papier2_Datasets_Proposes.docx*). Les nouveaux datasets servent de réplication indépendante.
 
-**Lecture retenue de « 2 colonnes f_max », à confirmer.** Masquer et imputer deux features par dataset : $f_{max}$, la plus corrélée à la cible, et $f_{max2}$, la suivante, avec la condition $|\rho(f_{max2}, f_{max})| \le 0{,}94$. Le code accepte une ou deux colonnes (`masked_features` dans chaque fiche, option `--masked fmax` pour revenir à une seule). Si vous pensiez à autre chose, par exemple deux cibles, il faut me le dire avant la pré-déclaration.
+**« 2 colonnes f_max » (confirmé par Wassim le 6 décembre 2026) : masquer et imputer deux features à la fois.** Il s'agit de $f_{max}$, la plus corrélée à la cible, et de $f_{max2}$, la suivante, avec la condition $|\rho(f_{max2}, f_{max})| \le 0{,}94$. Le code accepte une ou deux colonnes (`masked_features` dans chaque fiche, option `--masked fmax` pour revenir à une seule, utilisée pour H5).
 
 # 2. Contributions et hypothèses à pré-déclarer
 
