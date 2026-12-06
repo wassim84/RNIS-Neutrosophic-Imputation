@@ -97,7 +97,9 @@ def main():
     ap.add_argument("--variant", default="main")
     ap.add_argument("--datasets", default=None, help="liste séparée par des virgules (défaut : base.json)")
     ap.add_argument("--mechanisms", default=None)
-    ap.add_argument("--rates", default=None)
+    ap.add_argument("--rates", default=None, help="10,30,70 ; couples asymétriques f_max:f_max2 : 10:20,20:10")
+    ap.add_argument("--rate-design", default=None, choices=["diagonal", "asymmetric", "full_grid"],
+                    help="diagonal = taux identiques ; asymmetric = couples de base.json ; full_grid = 7 x 7")
     ap.add_argument("--regressors", default=None)
     ap.add_argument("--masked", choices=["both", "fmax"], default=None)
     ap.add_argument("--nj", type=int, default=None)
@@ -112,7 +114,17 @@ def main():
     masked = a.masked or base["variants"][a.variant].get("_masked", "both")
     ds = a.datasets.split(",") if a.datasets else base["datasets"]
     mechs = a.mechanisms.split(",") if a.mechanisms else cfg["missingness"]["mechanisms"]
-    rates = [int(x) for x in a.rates.split(",")] if a.rates else cfg["missingness"]["rates"]
+    mcfg = cfg["missingness"]
+    if a.rates:
+        rates = [x if ":" in x else int(x) for x in a.rates.split(",")]
+    elif a.rate_design == "asymmetric":
+        rates = [f"{p}:{q}" for p, q in mcfg["asymmetric_pairs"]]
+    elif a.rate_design == "full_grid":
+        rates = [f"{p}:{q}" for p in mcfg["rates"] for q in mcfg["rates"] if p != q]
+    else:
+        rates = mcfg["rates"]
+    if masked == "fmax" and any(isinstance(r, str) for r in rates):
+        raise SystemExit("Les couples de taux demandent deux features masquées (--masked both)")
     regs = a.regressors.split(",") if a.regressors else cfg["regressors"]
     seeds = cfg["seeds"][a.phase]
     nj = a.nj or int(os.environ.get("NJ", cfg["runtime"]["n_jobs"]))

@@ -73,15 +73,37 @@ class Scenario:
         return self.test_idx[~np.isfinite(v)]
 
 
+def parse_rates(rate, n_cols):
+    """
+    Taux par colonne masquée. `rate` vaut soit un taux commun (30), soit un couple asymétrique
+    « 10:20 » / (10, 20) : f_max masquée à 10 %, f_max2 à 20 %.
+    """
+    if isinstance(rate, str) and ":" in rate:
+        rate = [float(x) for x in rate.split(":")]
+    if isinstance(rate, (list, tuple)):
+        if len(rate) != n_cols:
+            raise ValueError(f"{len(rate)} taux pour {n_cols} colonnes masquées")
+        return [float(r) for r in rate]
+    return [float(rate)] * n_cols
+
+
+def rate_label(rate):
+    """Étiquette stockée dans missing_percent : 30 (taux commun) ou « 10:20 » (couple asymétrique)."""
+    if isinstance(rate, (list, tuple)):
+        return ":".join(str(int(r)) for r in rate)
+    return rate
+
+
 def build_scenario(df, spec, cfg, rate, mechanism, seed):
-    """Split externe AVANT tout, puis masques tirés séparément sur train et test (ordre v2.6)."""
+    """Split externe AVANT tout, puis masques tirés séparément sur train et test (ordre v2.6).
+    Avec un couple de taux, chaque colonne reçoit le sien (même flux aléatoire, colonne par colonne)."""
     train_idx, test_idx = outer_split(df, spec, seed, float(cfg.get("test_size", 0.25)))
     rng = np.random.default_rng(seed)
     strength = float(cfg.get("missingness", {}).get("strength", 1.0))
     mask_tr, mask_te = {}, {}
-    for col in spec.masked_features:
-        mask_tr.update(simulate_masks(df, train_idx, [col], mechanism, rate, rng, spec.mar_driver, strength))
-        mask_te.update(simulate_masks(df, test_idx, [col], mechanism, rate, rng, spec.mar_driver, strength))
+    for col, r in zip(spec.masked_features, parse_rates(rate, len(spec.masked_features))):
+        mask_tr.update(simulate_masks(df, train_idx, [col], mechanism, r, rng, spec.mar_driver, strength))
+        mask_te.update(simulate_masks(df, test_idx, [col], mechanism, r, rng, spec.mar_driver, strength))
     return Scenario(np.asarray(train_idx), np.asarray(test_idx), mask_tr, mask_te)
 
 
@@ -313,14 +335,15 @@ def run_level_multi(df, spec, cfg, rate, mechanism, regressor_name, seed=42):
     Un run = (dataset, mécanisme, taux, régresseur, seed). Retourne une ligne par colonne masquée
     (les métriques aval, communes, sont répétées sur chaque ligne).
     """
-    cfg = dict(cfg, _mechanism=mechanism, _rate=rate)
+    cfg = dict(cfg, _mechanism=mechanism, _rate=rate_label(rate))
     sc = build_scenario(df, spec, cfg, rate, mechanism, seed)
     rows, fills = [], {}
-    for col in spec.masked_features:
+    for col, rc in zip(spec.masked_features, parse_rates(rate, len(spec.masked_features))):
         r, f = impute_column(df, spec, cfg, sc, col, regressor_name, seed)
+        r["rate_col"] = rc
         rows.append(r)
         fills[col] = f
     ds = downstream(df, spec, sc, fills, regressor_name, seed, cfg) if cfg.get("downstream", True) else {}
-    base = dict(dataset=spec.name, mechanism=mechanism, missing_percent=rate, regressor=regressor_name,
+    base = dict(dataset=spec.name, mechanism=mechanism, missing_percent=rate_label(rate), regressor=regressor_name,
                 seed=seed, n_masked=len(spec.masked_features))
     return [dict(base, **r, **ds) for r in rows]

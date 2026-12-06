@@ -27,7 +27,7 @@ from sklearn.linear_model import BayesianRidge
 from sklearn.preprocessing import StandardScaler
 
 from rnis.core.neutro_protocol import conformal_quantile, interval_metrics
-from rnis.paper2.protocol import build_scenario, _point_metrics
+from rnis.paper2.protocol import build_scenario, _point_metrics, rate_label
 from rnis.paper2.splits import holdout
 
 POINT_METHODS = ("mean", "median", "most_frequent", "knn", "mice", "missforest", "gain")
@@ -128,6 +128,6 @@ def run_baselines(df, spec, cfg, rate, mechanism, seed=42):
     rows = point_baselines(df, spec, sc, bcfg.get("point", list(POINT_METHODS)), seed, bcfg, inner)
     if bcfg.get("cqr", True):
         rows += cqr_baseline(df, spec, sc, cfg, seed)
-    base = dict(dataset=spec.name, mechanism=mechanism, missing_percent=rate, seed=seed,
+    base = dict(dataset=spec.name, mechanism=mechanism, missing_percent=rate_label(rate), seed=seed,
                 n_masked=len(spec.masked_features))
     return [dict(base, **r) for r in rows]

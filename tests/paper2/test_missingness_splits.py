@@ -83,3 +83,17 @@ def test_leakage_flags_exact_combination():
     spec = DatasetSpec(name="x", domain="", csv="", target="y", masked_features=["tot"])
     r = check(d, spec)
     assert r["fmax"] != "tot" and any("fmax_combo" in f for f in r["flags"]["tot"])
+
+
+def test_asymmetric_rates_per_column():
+    from rnis.paper2.protocol import build_scenario, parse_rates, rate_label
+    rng = np.random.default_rng(1)
+    n = 6000
+    d = pd.DataFrame({"a": rng.normal(size=n), "b": rng.normal(size=n), "x": rng.normal(size=n), "y": rng.normal(size=n)})
+    spec = DatasetSpec(name="x", domain="", csv="", target="y", masked_features=["a", "b"])
+    sc = build_scenario(d, spec, {}, "10:30", "MCAR", 42)
+    assert abs(sc.mask_tr["a"].mean() - 0.10) < 0.02 and abs(sc.mask_tr["b"].mean() - 0.30) < 0.02
+    assert abs(sc.mask_te["a"].mean() - 0.10) < 0.03 and abs(sc.mask_te["b"].mean() - 0.30) < 0.03
+    assert parse_rates(30, 2) == [30.0, 30.0] and rate_label((10, 30)) == "10:30" and rate_label(30) == 30
+    with pytest.raises(ValueError):
+        parse_rates("10:20:30", 2)

@@ -21,7 +21,7 @@ Le deuxième papier reprend la méthode du papier v2.6 sans la changer (GA neutr
 | P6 | Sensibilité K, grille de $\rho$, nombre de folds | variantes `K1`, `K3`, `K8`, `folds3`, `folds10`, `rho_fine` |
 | P7 | Rétrécissement CV de la calibration scalaire | variante `scalar_shrink` |
 | P8 | Run GA redondant | supprimé : même $\theta^*$, coût réduit (test d'équivalence) |
-| P9 | Plusieurs features masquées, 7 taux | $f_{max}$ et $f_{max2}$, taux 10 à 70 % par pas de 10 |
+| P9 | Plusieurs features masquées, 7 taux | $f_{max}$ et $f_{max2}$, 7 taux de 10 à 70 % par pas de 10 (le papier 1 n'en avait que 4 : 10, 30, 50, 70), plus 6 couples de taux asymétriques (section 4.3) |
 | P10 | Variante row-wise | non incluse : à décider (section 8) |
 | P11 | Manquants réels | 6 datasets sur 8 en ont ; évaluation directe sur les masques simulés, indirecte par le modèle aval |
 
@@ -74,6 +74,7 @@ Split externe 75/25 avant toute opération ; V = 20 % des lignes observées du t
 ## 4.3 Ce qui change
 
 - **Deux features masquées.** Chaque colonne a son propre imputeur, ses groupes et son $\theta^*$. Les features d'imputation excluent toutes les colonnes masquées (choix simple et sans fuite ; une version enchaînée de type MICE est une extension possible).
+- **Taux asymétriques (proposition de Wassim, 6 décembre 2026).** $f_{max}$ et $f_{max2}$ peuvent être masquées à des taux différents, par exemple $r_1 = 10\,\%$ et $r_2 = 20\,\%$ (`--rates 10:20`). La grille complète a $7 \times 7 = 49$ couples, soit 42 hors diagonale. On retient la diagonale (7 taux identiques) et 6 couples asymétriques : $(10, 30)$, $(30, 10)$, $(10, 70)$, $(70, 10)$, $(30, 70)$, $(70, 30)$ (`--rate-design asymmetric`, liste dans `base.json`). Chaque couple est pris dans les deux sens, ce qui sépare l'effet « quelle feature manque le plus » de l'effet « combien manque au total ». Question étudiée : la précision sur $f_{max}$ dépend-elle du taux de $f_{max2}$ ? Comme les features d'imputation excluent les deux colonnes masquées, la réponse attendue est non pour le centre, mais le modèle aval peut en dépendre.
 - **Données dépendantes.** Split par patient (Parkinsons) ou par joueur (Lahman) avec `GroupShuffleSplit`, et split chronologique pour CNNpred et FRED-MD. La même règle s'applique à V et aux folds du rétrécissement (forward chaining en chronologique).
 - **Manquants réels.** Les features avec NA passent par une médiane apprise sur le train hors V. Une $f_{max}$ manquante pour de vrai est imputée pour le modèle aval mais jamais évaluée directement, faute de vérité terrain.
 - **Baselines (P3).** Elles tournent une fois par (dataset, mécanisme, taux, seed) sur les mêmes masques : Mean, Median, Most Frequent, KNN, MICE (une imputation, sans pooling de Rubin), missForest (IterativeImputer + RandomForest), CQR (quantiles 5 % et 95 % par HistGradientBoosting, conformalisés sur V). GAIN a un emplacement (`gain_impute`) à remplir en PyTorch.
@@ -112,6 +113,7 @@ python -m pytest tests/paper2
 python scripts/paper2/run_campaign.py --phase pilot --nj 8
 python scripts/paper2/run_campaign.py --phase confirm --dry-run
 python scripts/paper2/run_campaign.py --phase confirm --nj 8
+python scripts/paper2/run_campaign.py --phase confirm --rate-design asymmetric --nj 8
 python scripts/paper2/run_campaign.py --phase confirm --variant main --masked fmax --no-baselines --nj 8
 python scripts/paper2/analyze_campaign.py results/paper2/confirm/main_both
 ```
@@ -126,11 +128,14 @@ python scripts/paper2/analyze_campaign.py results/paper2/confirm/main_both
 |---|---|---|---|
 | Pilote (2 seeds, taux 30 et 70, 2 features) | 1 440 | ≈ 9 h | ≈ 1 h |
 | Confirmatoire (8 datasets × 3 mécanismes × 7 taux × 5 seeds × 14 régresseurs, 2 features, baselines) | 12 600 | ≈ 83 h | ≈ 12 h |
+| Couples de taux asymétriques (6 couples × 3 mécanismes × 5 seeds × 14 régresseurs, baselines) | 10 800 | ≈ 74 h | ≈ 11 h |
 | Variante $f_{max}$ seule (H5) | 11 760 | ≈ 32 h | ≈ 5 h |
 | Ablations P4, P6, P7 (9 variantes, MCAR, 4 taux, 5 régresseurs) | 7 200 | ≈ 14 h | ≈ 2 h |
-| **Total** | | **≈ 140 h** | **≈ 20 h** |
+| **Total** | | **≈ 215 h** | **≈ 31 h** |
 
-C'est une estimation ; le pilote donnera les vrais temps (le script affiche le temps restant pendant la campagne). Avec une marge × 2 ou × 3, comptez **2 à 3 jours de machine**, à lancer de nuit et sur un week-end. Si la campagne est coupée, relancer la même commande reprend là où elle s'est arrêtée.
+Pour comparaison, la grille complète des 42 couples asymétriques coûterait à elle seule ≈ 520 h séquentielles, soit ≈ 77 h (plus de 3 jours) sur 8 cœurs, pour un gain d'information faible. Les couples restreints au seul MCAR coûtent ≈ 4 h.
+
+C'est une estimation ; le pilote donnera les vrais temps (le script affiche le temps restant pendant la campagne). Avec une marge × 2 ou × 3, comptez **3 à 4 jours de machine**, à lancer de nuit et sur un week-end. Si la campagne est coupée, relancer la même commande reprend là où elle s'est arrêtée.
 
 Sur votre PC : **les 8 cœurs sont la vraie limite, pas la mémoire.** Un run prend moins de 1 Go, donc 1 TB de RAM n'accélère rien. Gardez `--nj 8` ; le script fixe déjà un seul thread BLAS par run et `n_jobs = 1` dans les modèles, ce qui évite que les runs se gênent (sans cela, MICE était 30 fois plus lent pendant le test). Les régresseurs les plus lents sont MLP, SVR et CatBoost, qui passent en premier dans la file.
 
@@ -140,12 +145,12 @@ Sur votre PC : **les 8 cœurs sont la vraie limite, pas la mémoire.** Un run pr
 |---|---|---|
 | 1 | 7 au 13 déc. | Télécharger et préparer les 8 datasets, relire `fmax_report.md`, figer les fiches ; brancher GAIN ; rédiger `PREREGISTRATION_P2.md` |
 | 2 | 14 au 20 déc. | Pilote (seeds 1042 et 1043, ≈ 1 h machine) ; vérifier K, la force $s$ du MAR/MNAR et les temps ; committer la pré-déclaration AVANT le confirmatoire |
-| 3 | 21 au 27 déc. | Confirmatoire, variante $f_{max}$ seule, ablations (≈ 20 h machine, 2 à 3 jours avec marge) |
+| 3 | 21 au 27 déc. | Confirmatoire, couples asymétriques, variante $f_{max}$ seule, ablations (≈ 31 h machine, 3 à 4 jours avec marge) |
 | 4 | 28 déc. au 3 janv. | Analyse, tables A à C, figures (gain par mécanisme, WIS, baselines, $\rho$) |
 | 5 à 7 | 4 au 24 janv. | Rédaction à partir de v2.6 : méthode reprise et résumée, nouvelles sections Datasets, Mécanismes, Baselines, Résultats |
 | 8 | 25 au 31 janv. | Relecture, références, version FR, soumission |
 
-Soit environ **8 semaines**, dont 2 à 3 jours de calcul : la rédaction et l'analyse prennent l'essentiel du temps.
+Soit environ **8 semaines**, dont 3 à 4 jours de calcul : la rédaction et l'analyse prennent l'essentiel du temps.
 
 # 8. Risques et décisions ouvertes
 

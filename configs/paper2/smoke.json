@@ -62,7 +62,34 @@
       60,
       70
     ],
-    "strength": 1.0
+    "strength": 1.0,
+    "asymmetric_pairs": [
+      [
+        10,
+        30
+      ],
+      [
+        30,
+        10
+      ],
+      [
+        10,
+        70
+      ],
+      [
+        70,
+        10
+      ],
+      [
+        30,
+        70
+      ],
+      [
+        70,
+        30
+      ]
+    ],
+    "_comment": "rates : taux identiques pour f_max et f_max2 (diagonale). asymmetric_pairs : couples (taux f_max, taux f_max2), lancés avec --rate-design asymmetric."
   },
   "regressors": [
     "LinearRegression",
