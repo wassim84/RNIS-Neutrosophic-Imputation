@@ -55,7 +55,7 @@ Trois fuites ont été trouvées pendant les tests, et la vérification les attr
 2. **CNNpred.** Les colonnes ROC contiennent le rendement du jour (la cible), et les indices et futures américains ont $|\rho| > 0{,}9$ avec la cible. Tous sont retirés : la tâche devient la reconstruction du S&P 500 à partir des grandes actions, des marchés étrangers, des taux et des matières premières.
 3. **Lahman.** $|\rho(\text{AB}, \text{H})| > 0{,}94$ (règle v2.6 du doublon de $f_{max}$) : AB est retiré.
 
-Décision à prendre pour Parkinsons : si $|\rho(\text{age}, \text{total\_UPDRS})|$ reste vers 0,3 sur le fichier UCI, la régression ne fera guère mieux que la moyenne. On peut le garder comme cas « $f_{max}$ faible » (c'est informatif) ou le remplacer par PhysioNet 2012.
+**Parkinsons (décidé le 6 décembre 2026) : gardé comme cas « $f_{max}$ faible ».** $f_{max}$ = age, avec $|\rho| \approx 0{,}31$ sur le miroir, à recalculer sur le fichier UCI. NHANES couvre déjà la santé avec une $f_{max}$ forte, et ce cas montre ce que fait la calibration quand la régression ne bat presque pas la moyenne.
 
 # 4. Protocole
 
@@ -150,7 +150,7 @@ Soit environ **8 semaines**, dont 2 à 3 jours de calcul : la rédaction et l'an
 # 8. Risques et décisions ouvertes
 
 - **Licences** : Body Performance (miroir Kaggle) et Ames (pas de licence affichée) sont à vérifier ; NHANES est du domaine public, UCI est en CC BY 4.0.
-- **Parkinsons** : $f_{max}$ faible (voir section 3).
+- **Parkinsons** : gardé comme cas « $f_{max}$ faible » ; si le gain est nul, c'est un résultat à rapporter, pas une raison de retirer le dataset.
 - **FRED-MD** : la liste des sous-indices de production retirés (fuite quasi comptable vers INDPRO) est à relire après le calcul de $f_{max}$.
 - **NHANES** : les poids de sondage ne sont pas utilisés ; c'est une limite à déclarer.
 - **P5 (Grid Search)** et **P10 (row-wise)** ne sont pas dans la campagne principale. P5 multiplierait le coût par 10 à 50 ; P10 demande une évaluation séparée. Je propose de les garder pour un troisième papier ou une annexe.

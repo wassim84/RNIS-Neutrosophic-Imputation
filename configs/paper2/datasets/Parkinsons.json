@@ -23,5 +23,5 @@
   "license": "CC BY 4.0",
   "citation": "Tsanas, A., Little, M. (2009). Parkinsons Telemonitoring. UCI. https://doi.org/10.24432/C5ZS3N",
   "status": "f_max à confirmer (calcul fait sur un miroir agrégé de 990 lignes, à refaire sur le fichier UCI)",
-  "notes": "motor_UPDRS = sous-échelle de total_UPDRS (fuite). Split par patient (42 sujets)."
+  "notes": "motor_UPDRS = sous-échelle de total_UPDRS (fuite). Split par patient (42 sujets). Gardé volontairement comme cas « f_max faible » (décision du 2026-12-06)."
 }
