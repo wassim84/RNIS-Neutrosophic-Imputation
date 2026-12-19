@@ -1,4 +1,4 @@
-OSF DOI: `TO BE COMPLETED after deposit` · Archived commit (Zenodo): `TO BE COMPLETED` · Draft version: 2026-12-19
+OSF DOI: `10.17605/OSF.IO/3UVF9` · Archived commit (Zenodo): `TO BE COMPLETED` · Draft version: 2026-12-19
 
 # Pre-registration no. 2 — revision of "GA-Calibrated Neutrosophic Intervals for Regression-Based Imputation"
 
