@@ -1,0 +1,8 @@
+dataset,previously_dropped,found_D5,identical_D5,found_extended,identical_extended
+LifeStyle,cal_balance;expected_burn,cal_balance,False,cal_balance;expected_burn,True
+Concrete,,,True,,True
+Wine_white,,,True,,True
+Wine_red,,,True,,True
+Abalone,,,True,,True
+California_5k,,,True,,True
+Adult,education,,False,education,True

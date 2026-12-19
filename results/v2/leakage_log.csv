@@ -1,0 +1,5 @@
+ruleset,dataset,column,rule,partner,explained,value
+D5,LifeStyle,cal_balance,R2,Calories,Calories_Burned,1.0
+extended,LifeStyle,cal_balance,R2,Calories,Calories_Burned,1.0
+extended,LifeStyle,expected_burn,R2-log,Burns Calories (per 30 min),Session_Duration (hours),0.9999999999999968
+extended,Adult,education,R3,,education.num,1.0
