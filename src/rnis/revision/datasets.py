@@ -86,15 +86,18 @@ def prepare(df, target, fmax=None, drop=(), name=None, extended_leakage=False):
 # D3 : suite OpenML-CTR23 (study 353) — nécessite le paquet openml et l'accès à openml.org
 # ---------------------------------------------------------------------------
 def load_ctr23(extended_leakage=False):
+    """
+    Équivalent de task.get_X_and_y() : métadonnées par l'API OpenML, données au format parquet
+    (data.openml.org). Les colonnes ignorées par OpenML (identifiants, « ignore_attribute ») sont retirées.
+    """
     import openml
     suite = openml.study.get_suite(353)
     data, cards, logs = {}, [], []
     for tid in suite.tasks:
-        task = openml.tasks.get_task(tid)
-        X, y = task.get_X_and_y(dataset_format="dataframe")
-        ds = openml.datasets.get_dataset(task.dataset_id)
-        target = y.name or "target"
-        df = X.copy(); df[target] = y.astype(float)
+        task = openml.tasks.get_task(tid, download_data=False)
+        ds = openml.datasets.get_dataset(task.dataset_id, download_data=False)
+        target = task.target_name
+        df = _openml_frame(task.dataset_id, ds)
         out, card, log = prepare(df, target, name=ds.name, extended_leakage=extended_leakage)
         card["openml_id"] = task.dataset_id; card["task_id"] = tid
         cards.append(card); logs += log
@@ -106,11 +109,22 @@ def load_ctr23(extended_leakage=False):
 # ---------------------------------------------------------------------------
 # D4 : six datasets ajoutés, avec les paramètres exacts de l'encadrant
 # ---------------------------------------------------------------------------
-def _openml_frame(did):
+def _openml_frame(did, ds=None):
+    """Télécharge le parquet OpenML (mis en cache dans ~/.cache/rnis_openml) et retire les colonnes ignorées."""
     import openml
-    ds = openml.datasets.get_dataset(did)
-    X, *_ = ds.get_data(dataset_format="dataframe")
-    return X
+    from pathlib import Path
+    import requests
+    ds = ds or openml.datasets.get_dataset(did, download_data=False)
+    cache = Path.home() / ".cache" / "rnis_openml"
+    cache.mkdir(parents=True, exist_ok=True)
+    f = cache / f"{did}.pq"
+    if not f.exists():
+        r = requests.get(ds._parquet_url, timeout=300)
+        r.raise_for_status()
+        f.write_bytes(r.content)
+    df = pd.read_parquet(f)
+    ign = list(ds.ignore_attribute or []) + ([ds.row_id_attribute] if ds.row_id_attribute else [])
+    return df.drop(columns=[c for c in ign if c in df.columns])
 
 
 def _uci_frame(uid):
