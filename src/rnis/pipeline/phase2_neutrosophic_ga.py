@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """
-Phase 2 — Neutrosophic GA-based imputation & target optimization (Protocole strict sans fuite de donnees)
+Phase 2 — Neutrosophic GA-based imputation & target optimization (strict leakage-free protocol)
 
 Summary:
-- Chromosome continu 3K genes reels dans [0, 1] (un triplet T, I, F par groupe de quantiles).
-- Boucle sur tous les taux de missingness (10%, 20%, ..., 70%).
-- Evalue l'imputation strictement out-of-sample sur les lignes manquantes du test.
-- Calibre sur la validation interne V du train.
-- Effectue l'analyse de sensibilite a K sur V1 / V2 (k_sensitivity.csv).
-- Sauvegarde ga_all_levels_summary.csv et genere les visualisations requises.
+- Continuous chromosome of 3K real genes in [0, 1] (one T, I, F triplet per quantile group).
+- Loops over all missingness rates (10%, 20%, ..., 70%).
+- Evaluates the imputation strictly out-of-sample on the missing test rows.
+- Calibrates on the internal training validation set V.
+- Runs the sensitivity analysis for K on V1 / V2 (k_sensitivity.csv).
+- Saves ga_all_levels_summary.csv and generates the required plots.
 """
 
 from rnis.paths import COMPARE_DIR, CONFIG_PATH, PLOTS_DIR
@@ -53,7 +53,7 @@ def evaluate_metrics(y_true, y_pred):
 
 def run_neutrosophic_ga(cfg_path, original_csv=None, regressor_name="Ridge", outdir=None, missing_percent=None, seed=42):
     """
-    Execute la Phase 2 selon le protocole strict sans fuite de donnees via neutro_protocol.run_level.
+    Runs Phase 2 with the strict leakage-free protocol through neutro_protocol.run_level.
     """
     if isinstance(cfg_path, dict):
         cfg = cfg_path
@@ -67,7 +67,7 @@ def run_neutrosophic_ga(cfg_path, original_csv=None, regressor_name="Ridge", out
     df_original = pd.read_csv(original_csv)
     rate = missing_percent if missing_percent is not None else 10
 
-    # Appel du protocole sans fuite
+    # Call the leakage-free protocol
     res = run_level(df_original, cfg, rate=rate, regressor_name=regressor_name, seed=seed)
 
     out_root = Path(outdir or cfg.get("outdir", str(COMPARE_DIR)))
@@ -113,11 +113,11 @@ def run_neutrosophic_ga(cfg_path, original_csv=None, regressor_name="Ridge", out
         "improvement_target_pct": res["improvement_target_pct"],
     }
 
-    # Sauvegarde des metriques individuelles
+    # Save the individual metrics
     summary_df = pd.DataFrame([row_data])
     summary_df.to_csv(out_sub / "summary_run.csv", index=False)
 
-    # Sauvegarde des triplets optimaux par groupe
+    # Save the optimal triplets per group
     df_triplets = pd.DataFrame({
         "group": np.arange(K),
         "T": tif_matrix[:, 0],
@@ -129,7 +129,7 @@ def run_neutrosophic_ga(cfg_path, original_csv=None, regressor_name="Ridge", out
     })
     df_triplets.to_csv(out_sub / "best_tif_groups.csv", index=False)
 
-    # Sauvegarde MySQL securisee (optionnelle)
+    # Safe MySQL save (optional)
     try:
         db = DatabaseHandler(cfg_path if isinstance(cfg_path, (str, Path)) else str(CONFIG_PATH))
         if db.connect():
@@ -164,7 +164,7 @@ def run_neutrosophic_ga(cfg_path, original_csv=None, regressor_name="Ridge", out
 
 def plot_shift_and_uncertainty_by_group(group_records, out_root):
     """
-    Figure du shift (alpha*T - gamma*F) et de I par groupe, avec un panneau par taux (Etape 7).
+    Figure of the shift (alpha*T - gamma*F) and of I per group, one panel per rate (Step 7).
     """
     import matplotlib.pyplot as plt
 
@@ -214,12 +214,12 @@ def plot_shift_and_uncertainty_by_group(group_records, out_root):
     fig_path2 = plots_dir / "shift_uncertainty_by_group.png"
     plt.savefig(fig_path2, dpi=150, bbox_inches="tight")
     plt.close()
-    print(f"[Plot] Figure shift & indeterminacy sauvegardee : {fig_path1}")
+    print(f"[Plot] Shift & indeterminacy figure saved: {fig_path1}")
 
 
 def generate_comparison_plots(summary_df, out_root):
     """
-    Genere les traces comparatifs agreges sur les seeds.
+    Generates the comparison plots aggregated over the seeds.
     """
     import matplotlib.pyplot as plt
     out_root = Path(out_root)
@@ -282,8 +282,8 @@ def generate_comparison_plots(summary_df, out_root):
 
 def run_all_levels(cfg_path, original_csv=None, phase1_dir=None, regressors=None, n_seeds_override=None):
     """
-    Boucle sur les taux de missingness (10%..70%), les regresseurs et les seeds.
-    Genere ga_all_levels_summary.csv et k_sensitivity.csv.
+    Loops over the missingness rates (10%..70%), the regressors and the seeds.
+    Generates ga_all_levels_summary.csv and k_sensitivity.csv.
     """
     if isinstance(cfg_path, dict):
         cfg = cfg_path
@@ -316,17 +316,17 @@ def run_all_levels(cfg_path, original_csv=None, phase1_dir=None, regressors=None
     n_seeds = int(n_seeds_override if n_seeds_override is not None else cfg.get("n_seeds", 10))
     seeds = [base_seed + k for k in range(n_seeds)]
 
-    print(f"[Phase 2 GA] Taux de missingness: {missing_levels}")
-    print(f"[Phase 2 GA] Regresseurs: {regressor_names}")
+    print(f"[Phase 2 GA] Missingness rates: {missing_levels}")
+    print(f"[Phase 2 GA] Regressors: {regressor_names}")
     print(f"[Phase 2 GA] Seeds: {seeds}")
 
     all_rows = []
     group_records = []
     k_sens_rows = []
 
-    # 1. Analyse de sensibilite a K sur V1 / V2 (Etape 6)
+    # 1. Sensitivity analysis for K on V1 / V2 (Step 6)
     print(f"\n{'='*80}")
-    print(f"Etape 6: Analyse de sensibilite a K (k_sensitivity.csv sur {len(missing_levels)} taux x {n_seeds} seeds)")
+    print(f"Step 6: sensitivity analysis for K (k_sensitivity.csv over {len(missing_levels)} rates x {n_seeds} seeds)")
     print(f"{'='*80}")
     k_eval_reg = regressor_names[0]
 
@@ -346,9 +346,9 @@ def run_all_levels(cfg_path, original_csv=None, phase1_dir=None, regressors=None
     k_sens_df = pd.DataFrame(k_sens_rows)
     k_sens_path = out_root / "k_sensitivity.csv"
     k_sens_df.to_csv(k_sens_path, index=False)
-    print(f"[K-Sensitivity] Sauvegarde dans {k_sens_path} ({len(k_sens_df)} lignes)")
+    print(f"[K-Sensitivity] Saved to {k_sens_path} ({len(k_sens_df)} rows)")
 
-    # 2. Evaluation de tous les niveaux et regresseurs
+    # 2. Evaluate all levels and regressors
     for level in missing_levels:
         print(f"\n{'='*80}")
         print(f"Processing Missingness Level: {level}%")
@@ -416,7 +416,7 @@ def run_all_levels(cfg_path, original_csv=None, phase1_dir=None, regressors=None
                 }
                 all_rows.append(row)
 
-                # Enregistrement pour le trace Etape 7
+                # Record for the Step 7 plot
                 for g in range(K_val):
                     group_records.append({
                         "missing_percent": level,
@@ -431,7 +431,7 @@ def run_all_levels(cfg_path, original_csv=None, phase1_dir=None, regressors=None
 
                 print(f"  [{level}% | {reg_name} | seed={s}] RMSE reg={res['rmse_imp_reg']:.4f}, scalar={res['rmse_imp_scalar']:.4f}, neutro={res['rmse_imp_neutro']:.4f} (gain={res['improvement_pct']:+.2f}%) | PICP={res['picp_neutro']:.4f} | MPIW={res['mpiw_neutro']:.4f}")
 
-            # Sauvegarde progressive
+            # Incremental save
             if all_rows:
                 curr_df = pd.DataFrame(all_rows)
                 curr_df.to_csv(out_root / "ga_all_levels_summary.csv", index=False)
@@ -444,7 +444,7 @@ def run_all_levels(cfg_path, original_csv=None, phase1_dir=None, regressors=None
     summary_df = pd.DataFrame(all_rows)
     summary_csv = out_root / "ga_all_levels_summary.csv"
     summary_df.to_csv(summary_csv, index=False)
-    print(f"\n[Summary] Detailed summary sauvegarde dans {summary_csv}")
+    print(f"\n[Summary] Detailed summary saved to {summary_csv}")
 
     metric_cols = [
         "baseline_rmse", "baseline_mae", "baseline_r2",
@@ -463,9 +463,9 @@ def run_all_levels(cfg_path, original_csv=None, phase1_dir=None, regressors=None
     agg_df.columns = [f"{c[0]}_{c[1]}" if c[1] else c[0] for c in agg_df.columns]
     agg_csv = out_root / "ga_all_levels_summary_aggregated.csv"
     agg_df.to_csv(agg_csv, index=False)
-    print(f"[Summary] Aggregated summary (mean & std) sauvegarde dans {agg_csv}")
+    print(f"[Summary] Aggregated summary (mean & std) saved to {agg_csv}")
 
-    # Visualisations
+    # Plots
     generate_comparison_plots(summary_df, out_root)
     plot_shift_and_uncertainty_by_group(group_records, out_root)
 

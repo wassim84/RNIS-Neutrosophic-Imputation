@@ -1,21 +1,21 @@
 """
 neutro_rowwise.py
 =================
-Correction neutrosophique heteroscedastique ligne par ligne de TOUTE la colonne f_max.
-La colonne contient des valeurs manquantes ET des valeurs observees potentiellement erronees,
-avec une incertitude non homogene d'une ligne a l'autre.
+Row-by-row heteroscedastic neutrosophic correction of the WHOLE f_max column.
+The column contains missing values AND observed values that may be erroneous,
+with uncertainty that varies from one row to another.
 
-Chromosome continu a 3K + n genes reels dans [0, 1] (n = nombre de lignes du dataset) :
-  - 3K genes de groupe : un triplet (T, I, F) par groupe de quantiles de x_hat (comme neutro_protocol) ;
-  - n genes de ligne   : une correction individuelle u_i = 2 * g_i - 1 dans [-1, 1].
+Continuous chromosome of 3K + n real genes in [0, 1] (n = number of rows in the dataset):
+  - 3K group genes: one (T, I, F) triplet per quantile group of x_hat (as in neutro_protocol);
+  - n row genes      : an individual correction u_i = 2 * g_i - 1 in [-1, 1].
 
 Decodage :
-  c_i   = x_hat_i * (1 + alpha * T_g - gamma * F_g)       centre corrige par groupe
-  x*_i  = c_i + u_i * kappa * sigma_i                      valeur corrigee de la ligne
-  [lo, hi] = x*_i -/+ width * I_g * sigma_i                intervalle heteroscedastique
+  c_i   = x_hat_i * (1 + alpha * T_g - gamma * F_g)       group-corrected centre
+  x*_i  = c_i + u_i * kappa * sigma_i                      corrected row value
+  [lo, hi] = x*_i -/+ width * I_g * sigma_i                heteroscedastic interval
 
-Aucune vraie valeur n'entre dans la correction : seules les valeurs observees (bruitees),
-les features (sans la cible) et les modeles ajustes sur le train sont utilises.
+No true value enters the correction: only the (noisy) observed values,
+the features (without the target) and the models fitted on train are used.
 Fournit :
   - inject_corruption
   - reference_and_uncertainty
@@ -59,25 +59,25 @@ DEFAULTS = {
 
 
 def rowwise_cfg(cfg):
-    """Fusionne la section 'rowwise' de la config avec les valeurs par defaut."""
+    """Merge the 'rowwise' section of the config with the default values."""
     rw = {**DEFAULTS, **cfg.get("rowwise", {})}
     rw["ga"] = {**DEFAULTS["ga"], **cfg.get("rowwise", {}).get("ga", {})}
     return rw
 
 
 def _rate(r):
-    """Accepte un taux en % (10) ou en fraction (0.1)."""
+    """Accept a rate in % (10) or as a fraction (0.1)."""
     r = float(r)
     return r / 100.0 if r >= 1.0 else r
 
 
 def inject_corruption(x_true, rng, missing_rate, noise_rate, noise_scale, gross_rate, gross_factor):
     """
-    Corrompt la colonne de facon controlee (les tirages ne dependent pas des valeurs) :
-      - MISSING : valeur masquee (NaN) ;
-      - NOISY   : bruit heteroscedastique x + N(0, (noise_scale * |x|)^2) ;
-      - GROSS   : erreur grossiere x +/- gross_factor * std(x observe).
-    Renvoie (x_obs, status).
+    Corrupt the column in a controlled way (the draws do not depend on the values):
+      - MISSING : masked value (NaN);
+      - NOISY   : heteroscedastic noise x + N(0, (noise_scale * |x|)^2);
+      - GROSS   : gross error x +/- gross_factor * std(observed x).
+    Returns (x_obs, status).
     """
     n = len(x_true)
     m, p, g = _rate(missing_rate), _rate(noise_rate), _rate(gross_rate)
@@ -110,8 +110,8 @@ def _make_regressor(name, seed):
 
 def _cross_fit(model, X, y, fit_idx, other_idx, keep, folds):
     """
-    Predictions hors-fold pour fit_idx, moyenne des modeles de fold pour other_idx.
-    keep (booleen sur fit_idx) exclut des lignes de l'entrainement sans les exclure de la prediction.
+    Out-of-fold predictions for fit_idx, mean of the fold models for other_idx.
+    keep (boolean on fit_idx) excludes rows from training without excluding them from prediction.
     """
     oof = np.empty(len(fit_idx))
     other = np.zeros(len(other_idx))
@@ -136,12 +136,12 @@ def _robust_scale(r):
 
 def reference_and_uncertainty(X, x_obs, train_mask, regressor_name, seed=42, n_folds=5, robust_refit=True):
     """
-    Etape A : reference x_hat et incertitude locale sigma pour CHAQUE ligne.
-      - lignes observees du train : predictions hors-fold (une ligne n'est jamais predite par un
-        modele qui l'a vue, sinon le modele apprend l'erreur) ;
-      - autres lignes (manquantes du train, tout le test) : moyenne des modeles de fold.
-      - robust_refit : second passage sans les lignes a residu robuste > 3.5.
-      - sigma : ExtraTrees sur |residu hors-fold| (lignes suspectes exclues), sigma = sqrt(pi/2) E|r|.
+    Step A: reference x_hat and local uncertainty sigma for EACH row.
+      - observed training rows: out-of-fold predictions (a row is never predicted by a
+        model that has seen it, otherwise the model learns the error);
+      - other rows (missing training rows, the whole test set): mean of the fold models.
+      - robust_refit: second pass without the rows whose robust residual is > 3.5.
+      - sigma: ExtraTrees on |out-of-fold residual| (suspect rows excluded), sigma = sqrt(pi/2) E|r|.
     """
     n = len(x_obs)
     fit_idx = np.where(train_mask & ~np.isnan(x_obs))[0]
@@ -160,7 +160,7 @@ def reference_and_uncertainty(X, x_obs, train_mask, regressor_name, seed=42, n_f
 
     x_hat = np.empty(n)
     x_hat[fit_idx], x_hat[other_idx] = oof, other
-    # une reference hors de la plage observee du train n'est pas plausible
+    # a reference outside the observed training range is not plausible
     x_hat = np.clip(x_hat, y[fit_idx][keep].min(), y[fit_idx][keep].max())
 
     Xs = np.column_stack([X, x_hat])
@@ -175,9 +175,9 @@ def reference_and_uncertainty(X, x_obs, train_mask, regressor_name, seed=42, n_f
 
 def row_triplets(x_obs, x_hat, sigma, trust_scale=2.0):
     """
-    Etape B : triplet neutrosophique par ligne deduit des donnees (non evolue).
-      observee : T = exp(-z^2 / (2 s^2)), F = 1 - T, I = sigma / max(sigma)
-      manquante : T = 0, F = 0, I = 1
+    Step B: per-row neutrosophic triplet derived from the data (not evolved).
+      observed : T = exp(-z^2 / (2 s^2)), F = 1 - T, I = sigma / max(sigma)
+      missing  : T = 0, F = 0, I = 1
     """
     obs = ~np.isnan(x_obs)
     z = np.where(obs, (np.nan_to_num(x_obs) - x_hat) / sigma, 0.0)
@@ -188,7 +188,7 @@ def row_triplets(x_obs, x_hat, sigma, trust_scale=2.0):
 
 
 def knn_edges(X_scaled, k=10):
-    """Aretes non orientees uniques (i < j) du graphe des k plus proches voisins."""
+    """Unique undirected edges (i < j) of the k-nearest-neighbour graph."""
     k = min(k, len(X_scaled) - 1)
     _, nbr = NearestNeighbors(n_neighbors=k + 1).fit(X_scaled).kneighbors(X_scaled)
     i = np.repeat(np.arange(len(X_scaled)), k + 1)
@@ -199,7 +199,7 @@ def knn_edges(X_scaled, k=10):
 
 
 def decode_rowwise(theta, K):
-    """Decodage du chromosome 3K + n genes : matrice K x 3 (T, I, F) et corrections u dans [-1, 1]."""
+    """Decode the 3K + n gene chromosome: K x 3 matrix (T, I, F) and corrections u in [-1, 1]."""
     return theta[:3 * K].reshape(K, 3), 2.0 * theta[3 * K:] - 1.0
 
 
@@ -210,13 +210,13 @@ def _huber(r, d):
 
 class RowwiseObjective:
     """
-    Fonction de cout du GA (a minimiser) :
-      J = (1/n) [ sum_obs T_i huber((x*_i - x_obs_i) / sigma_i)       fidelite robuste aux observations
-                  + sum_all mu (kappa u_i)^2 + eta |u_i| ]             prior vers le centre + parcimonie
-          + nu / |E| sum_(i,j) (e_i - e_j)^2,  e = (x* - x_hat) / sigma  lissage kNN des residus
-          + lambda |PICP_obs - target_cov|                             couverture de [c -/+ width I sigma]
-          + eta_group mean(T_g^2 + F_g^2)                              regularisation des groupes
-    Seul le terme kNN couple les lignes ; il justifie l'optimisation genetique jointe.
+    GA cost function (to be minimised):
+      J = (1/n) [ sum_obs T_i huber((x*_i - x_obs_i) / sigma_i)       robust fidelity to the observations
+                  + sum_all mu (kappa u_i)^2 + eta |u_i| ]             prior towards the centre + parsimony
+          + nu / |E| sum_(i,j) (e_i - e_j)^2,  e = (x* - x_hat) / sigma  kNN smoothing of the residuals
+          + lambda |PICP_obs - target_cov|                             coverage of [c -/+ width I sigma]
+          + eta_group mean(T_g^2 + F_g^2)                              group regularisation
+    Only the kNN term couples the rows; it justifies the joint genetic optimisation.
     """
 
     def __init__(self, x_obs, x_hat, sigma, weights, groups, K, ei, ej, rw):
@@ -227,7 +227,7 @@ class RowwiseObjective:
         self.ei, self.ej = ei, ej
         self.n_edges = max(1, len(ei))
         self.rw = rw
-        # incidence ligne -> aretes, pour l'evaluation locale d'un bloc
+        # row -> edge incidence, for the local evaluation of a block
         e = np.arange(len(ei))
         self.inc = sparse.csr_matrix((np.ones(2 * len(ei)), (np.r_[ei, ej], np.r_[e, e])), shape=(self.n, len(ei)))
 
@@ -248,7 +248,7 @@ class RowwiseObjective:
         return self.rw["nu"] * np.sum((e_i - e_j) ** 2, axis=-1) / self.n_edges
 
     def full(self, thetas):
-        """Cout de populations completes thetas (P, 3K + n)."""
+        """Cost of complete populations thetas (P, 3K + n)."""
         rw, K = self.rw, self.K
         tif = thetas[:, :3 * K].reshape(-1, K, 3)
         u = 2.0 * thetas[:, 3 * K:] - 1.0
@@ -264,8 +264,8 @@ class RowwiseObjective:
 
     def block(self, rows, u_pop, u_base, c):
         """
-        Cout local d'un bloc de lignes (groupes geles) : termes des lignes du bloc et aretes qui les touchent.
-        Differe du cout complet d'une constante, donc meme minimiseur.
+        Local cost of a block of rows (groups frozen): terms of the block's rows and of the edges touching them.
+        Differs from the full cost by a constant, hence the same minimiser.
         """
         kap = self.rw["kappa"]
         xs = c[rows] + u_pop * kap * self.sigma[rows]
@@ -286,9 +286,9 @@ class RowwiseObjective:
 
 def _ga(fit_batch, init, rng, pop=30, gens=15, cx=0.5, mut=0.02, sigma=0.1, k=3):
     """
-    GA continu a fitness evaluee par population : tournoi k, croisement uniforme,
-    mutation gaussienne (mut scalaire ou par gene), elitisme de 1. La population initiale
-    contient init intact, donc le resultat n'est jamais pire que init.
+    Continuous GA with population-level fitness evaluation: tournament k, uniform crossover,
+    Gaussian mutation (scalar or per-gene mut), elitism of 1. The initial population
+    contains init unchanged, so the result is never worse than init.
     """
     d = len(init)
     P = np.vstack([init, np.clip(init + rng.normal(0.0, sigma, (pop - 1, d)), 0.0, 1.0)])
@@ -307,9 +307,9 @@ def _ga(fit_batch, init, rng, pop=30, gens=15, cx=0.5, mut=0.02, sigma=0.1, k=3)
 
 def coop_ga(obj, theta0, row_mut, ga_cfg, seed=42):
     """
-    Coevolution cooperative : a chaque cycle, GA sur les 3K genes de groupe (lignes gelees),
-    puis GA bloc par bloc sur les genes de ligne (groupes et autres blocs geles).
-    row_mut : probabilite de mutation par ligne (plus forte quand F_i et I_i sont eleves).
+    Cooperative coevolution: at each cycle, GA on the 3K group genes (rows frozen),
+    then GA block by block on the row genes (groups and other blocks frozen).
+    row_mut: per-row mutation probability (higher when F_i and I_i are high).
     """
     rng = np.random.default_rng(seed)
     K3 = 3 * obj.K
@@ -339,8 +339,8 @@ def coop_ga(obj, theta0, row_mut, ga_cfg, seed=42):
 
 def correct_column(X, x_obs, train_mask, cfg, regressor_name="Ridge", seed=42):
     """
-    Corrige toute la colonne x_obs (NaN = manquant). N'utilise ni la cible ni aucune vraie valeur.
-    X : features sans f_max ni la cible ; train_mask : lignes du train (modeles et groupes ajustes dessus).
+    Correct the whole x_obs column (NaN = missing). Uses neither the target nor any true value.
+    X: features without f_max or the target; train_mask: training rows (models and groups are fitted on them).
     """
     rw = rowwise_cfg(cfg)
     X = np.asarray(X, dtype=float)
@@ -362,7 +362,7 @@ def correct_column(X, x_obs, train_mask, cfg, regressor_name="Ridge", seed=42):
     ei, ej = knn_edges(scaler.transform(X), k=int(rw["knn_k"]))
     obj = RowwiseObjective(x_obs, x_hat, sigma, T_row, groups, K, ei, ej, rw)
 
-    # Initialisation guidee : solution analytique ligne par ligne (Huber ~ quadratique, sans kNN)
+    # Guided initialisation: row-by-row analytical solution (Huber ~ quadratic, without kNN)
     kap = rw["kappa"]
     u0 = np.where(~np.isnan(x_obs), T_row * z / (kap * (T_row + 2.0 * rw["mu"] + 1e-12)), 0.0)
     theta0 = np.r_[np.tile([0.0, 0.5, 0.0], K), (np.clip(u0, -1.0, 1.0) + 1.0) / 2.0]
@@ -402,14 +402,14 @@ def _target_rmse(df, cols, target_col, fmax_col, column, train_idx, test_idx, re
 
 def run_level_rowwise(df, cfg, rate, regressor_name="Ridge", seed=42):
     """
-    Protocole d'evaluation :
+    Evaluation protocol:
       a. train_test_split (test_size=0.25, random_state=seed).
-      b. Corruption controlee de f_max : rate % manquant, noise_rate % bruite, gross_rate % grossier.
-      c. correct_column sur toute la colonne (3K + n genes), sans vraie valeur ni cible.
-      d. Metriques sur les lignes du TEST uniquement, comparees a la vraie f_max :
-         manquantes, corrompues, saines (degradation), colonne entiere, detection (AUC), PICP/MPIW.
-         Baselines : regression seule (x_hat) et z-score robuste (|z| > z_threshold remplace par x_hat).
-      e. Effet aval : regresseur de la cible entraine sur le train, evalue sur le test.
+      b. Controlled corruption of f_max: rate % missing, noise_rate % noisy, gross_rate % gross errors.
+      c. correct_column on the whole column (3K + n genes), without true values or the target.
+      d. Metrics on the TEST rows only, compared with the true f_max:
+         missing, corrupted, clean (degradation), whole column, detection (AUC), PICP/MPIW.
+         Baselines: regression alone (x_hat) and robust z-score (|z| > z_threshold replaced by x_hat).
+      e. Downstream effect: target regressor trained on train, evaluated on test.
     """
     if isinstance(cfg, (str, Path)):
         with open(cfg, "r", encoding="utf-8") as f:
@@ -482,7 +482,7 @@ def run_level_rowwise(df, cfg, rate, regressor_name="Ridge", seed=42):
         "rmse_target_neutro": tgt["neutro"],
         "fitness_start": res["history"][0],
         "fitness_end": res["history"][-1],
-        # tableaux (non sauvegardes dans le resume)
+        # arrays (not saved in the summary)
         "theta": res["theta"],
         "history": res["history"],
         "cells": pd.DataFrame({

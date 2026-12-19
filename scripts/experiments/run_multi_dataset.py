@@ -22,7 +22,7 @@ def one(df,cfg,rate,reg,seed):
     t=time.time()
     try:
         r=run_level(df,cfg,rate=rate,regressor_name=reg,seed=seed)
-        o={k:r[k] for k in KEEP}; o['I_mean']=float(np.mean(r['tif_per_group'][:,1])); o['shift_absmax']=float(np.max(np.abs(r['shift_per_group'])))
+        o={k:r[k] for k in KEEP}; o['I_mean']=float(np.mean(r['tif_per_group'][:,1])); o['shift_absmax']=float(np.max(np.abs(r['shift_per_group']))); o['shrink_rho']=r.get('shrink_rho',1.0)
     except Exception as e:
         o=dict(missing_percent=rate,regressor=reg,seed=seed,error=repr(e)[:200])
     o['time_s']=time.time()-t; return o
@@ -37,8 +37,10 @@ if __name__=='__main__':
     if os.environ.get('BETA'): cfg.setdefault('neutrosophic', {})['beta'] = float(os.environ['BETA'])
     if os.environ.get('WIDTH_MODE'): cfg.setdefault('fitness', {})['width_mode'] = os.environ['WIDTH_MODE']
     if os.environ.get('LAMBDA'): cfg.setdefault('fitness', {})['lambda'] = float(os.environ['LAMBDA'])
+    if os.environ.get('CENTRE_MODE'): cfg.setdefault('fitness', {})['centre_mode'] = os.environ['CENTRE_MODE']
+    seed0=int(os.environ.get('SEED0','42'))
     regs=regs or cfg['phase2_regressors']
-    tasks=[(rate,reg,s) for rate in rates for reg in regs for s in range(42,42+seeds)]
+    tasks=[(rate,reg,s) for rate in rates for reg in regs for s in range(seed0,seed0+seeds)]
     out=Parallel(n_jobs=nj,verbose=0)(delayed(one)(df,cfg,*t) for t in tasks)
     o=pd.DataFrame(out); o.insert(0,'dataset',name); o.insert(1,'beta',cfg.get('neutrosophic',{}).get('beta',0.1))
     fn=sys.argv[5] if len(sys.argv)>5 else f'res_{name}.csv'; o.to_csv(fn,index=False)

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Phase 2 bis — Correction neutrosophique ligne par ligne de toute la colonne f_max.
+Phase 2 bis — Row-by-row neutrosophic correction of the whole f_max column.
 
 Summary:
-- Chromosome continu 3K + n genes (n = lignes du dataset) : triplets (T, I, F) de groupe + une correction par ligne.
-- La colonne est corrompue de facon controlee : valeurs manquantes (taux de missingness), bruitees et grossieres.
-- Boucle sur les taux de missingness, les regresseurs (rowwise.regressors) et les seeds (rowwise.n_seeds).
-- Sauvegarde rowwise_all_levels_summary.csv, sa version agregee (mean, std), les cellules corrigees
-  et l'historique de fitness du premier seed. Les figures sont produites par rnis.plots.plot_rowwise.
+- Continuous chromosome of 3K + n genes (n = dataset rows): group (T, I, F) triplets + one correction per row.
+- The column is corrupted in a controlled way: missing values (missingness rate), noisy values and gross errors.
+- Loops over the missingness rates, the regressors (rowwise.regressors) and the seeds (rowwise.n_seeds).
+- Saves rowwise_all_levels_summary.csv, its aggregated version (mean, std), the corrected cells
+  and the fitness history of the first seed. The figures are produced by rnis.plots.plot_rowwise.
 """
 
 from rnis.paths import CONFIG_PATH, ROWWISE_DIR, resolve
@@ -50,8 +50,8 @@ def run_all_levels(cfg_path, original_csv=None, regressors=None, n_seeds_overrid
     out_root.mkdir(parents=True, exist_ok=True)
 
     print(f"[Row-wise] Dataset: {original_csv} ({len(df_original)} lignes)")
-    print(f"[Row-wise] Taux de missingness: {missing_levels}")
-    print(f"[Row-wise] Regresseurs: {regressor_names}")
+    print(f"[Row-wise] Missingness rates: {missing_levels}")
+    print(f"[Row-wise] Regressors: {regressor_names}")
     print(f"[Row-wise] Seeds: {seeds}")
 
     all_rows = []
@@ -103,14 +103,14 @@ def run_all_levels(cfg_path, original_csv=None, regressors=None, n_seeds_overrid
     agg_df = summary_df.groupby(["missing_percent", "regressor"])[metric_cols].agg(["mean", "std"]).reset_index()
     agg_df.columns = [f"{c[0]}_{c[1]}" if c[1] else c[0] for c in agg_df.columns]
     agg_df.to_csv(out_root / "rowwise_all_levels_summary_aggregated.csv", index=False)
-    print(f"\n[Summary] Resultats sauvegardes dans {out_root}")
+    print(f"\n[Summary] Results saved to {out_root}")
     return summary_df
 
 
 # ---------------- CLI ----------------
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Phase 2 bis - Correction neutrosophique row-wise de toute la colonne f_max")
+    parser = argparse.ArgumentParser(description="Phase 2 bis - row-wise neutrosophic correction of the whole f_max column")
     parser.add_argument("--config", default=str(CONFIG_PATH), help="Path to config.json")
     parser.add_argument("--original", default=None, help="Path to original complete dataset CSV")
     parser.add_argument("--regressors", nargs="+", default=None, help="Optional list of regressors to evaluate")

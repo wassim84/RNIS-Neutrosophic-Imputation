@@ -1,17 +1,17 @@
 """
 tests/test_neutro_protocol.py
 =============================
-Tests unitaires et d'integrite pour le protocole neutrosophique sans fuite de donnees (Phase 2).
-Couvre l'ensemble des 9 tests requis :
-1. Longueur chromosome = 3*K pour rate = 10, 40, 70.
-2. Equilibre quantile_edges et assign_groups sur s = np.arange(1000) et comportement hors bornes.
-3. neutro_bounds exact et centre = x_hat, largeur = 0 avec T = I = F = 0.
-4. Permuter y ne change ni theta_star ni rmse_imp_neutro.
-5. f_max du test mise a NaN avant l'etape g ne change pas theta_star.
-6. Seules les lignes manquantes du test sont modifiees (lignes observees egales bit a bit).
-7. Reproductibilite deterministe avec seed = 42.
-8. Placebo : |rmse_neutro - rmse_reg| / rmse_reg < 0.02 pour tous taux 10 a 70 %.
-9. grouping_score(mode="uncertainty") leve ValueError pour LinearRegression.
+Unit and integrity tests for the leakage-free neutrosophic protocol (Phase 2).
+Covers the 9 required tests:
+1. Chromosome length = 3*K for rate = 10, 40, 70.
+2. Balance of quantile_edges and assign_groups on s = np.arange(1000), and out-of-range behaviour.
+3. Exact neutro_bounds, and centre = x_hat, width = 0 with T = I = F = 0.
+4. Permuting y changes neither theta_star nor rmse_imp_neutro.
+5. Setting the test f_max to NaN before step g does not change theta_star.
+6. Only the missing test rows are modified (observed rows bit-for-bit equal).
+7. Deterministic reproducibility with seed = 42.
+8. Placebo: |rmse_neutro - rmse_reg| / rmse_reg < 0.02 for every rate from 10 to 70 %.
+9. grouping_score(mode="uncertainty") raises ValueError for LinearRegression.
 """
 
 import numpy as np
@@ -38,7 +38,7 @@ from rnis.core.neutro_protocol import (
 
 @pytest.fixture
 def synthetic_dataset():
-    """Cree un dataset synthetique pour les tests de protocole."""
+    """Create a synthetic dataset for the protocol tests."""
     rng = np.random.default_rng(42)
     n = 2000
     X0 = rng.normal(5, 1, n)
@@ -61,7 +61,7 @@ def synthetic_dataset():
 
 def test_1_chromosome_length_3k(synthetic_dataset):
     """
-    Test 1 : La longueur du chromosome vaut 3*K pour rate = 10, 40 et 70.
+    Test 1: the chromosome length is 3*K for rate = 10, 40 and 70.
     """
     df, cfg = synthetic_dataset
     K = cfg.get("grouping", {}).get("n_clusters", 3)
@@ -73,38 +73,38 @@ def test_1_chromosome_length_3k(synthetic_dataset):
 
 def test_2_assign_groups_quantile_edges():
     """
-    Test 2 : assign_groups(quantile_edges(s, 5)) donne 5 groupes dont les effectifs different
-    d'au plus 1 sur s = np.arange(1000). Un score sous q_0 va dans le groupe 0, un score
-    au-dessus de q_K va dans le groupe K-1.
+    Test 2: assign_groups(quantile_edges(s, 5)) gives 5 groups whose sizes differ
+    by at most 1 on s = np.arange(1000). A score below q_0 goes to group 0, a score
+    above q_K goes to group K-1.
     """
     s = np.arange(1000)
     edges = quantile_edges(s, 5)
     groups = assign_groups(s, edges)
     counts = np.bincount(groups, minlength=5)
-    assert np.max(counts) - np.min(counts) <= 1, f"Difference d'effectifs > 1 : {counts}"
+    assert np.max(counts) - np.min(counts) <= 1, f"Group size difference > 1: {counts}"
 
-    # Score sous q_0 va dans le groupe 0
+    # A score below q_0 goes to group 0
     under_q0 = np.array([-10.0, -0.01, -100.0])
     g_under = assign_groups(under_q0, edges)
-    assert np.all(g_under == 0), f"Scores sous q_0 doivent etre dans le groupe 0, got {g_under}"
+    assert np.all(g_under == 0), f"Scores below q_0 must be in group 0, got {g_under}"
 
-    # Score au-dessus de q_K va dans le groupe K-1 (ici 4)
+    # A score above q_K goes to group K-1 (here 4)
     above_qK = np.array([1000.5, 9999.0, 50000.0])
     g_above = assign_groups(above_qK, edges)
-    assert np.all(g_above == 4), f"Scores au-dessus de q_K doivent etre dans le groupe 4, got {g_above}"
+    assert np.all(g_above == 4), f"Scores above q_K must be in group 4, got {g_above}"
 
 
 def test_3_neutro_bounds_exact_and_zero():
     """
-    Test 3 : neutro_bounds(100, 0.8, 0.5, 0.3) renvoie (105.0, 100.0, 110.0).
-    Avec T = I = F = 0 : centre = x_hat et largeur = 0.
+    Test 3: neutro_bounds(100, 0.8, 0.5, 0.3) returns (105.0, 100.0, 110.0).
+    With T = I = F = 0: centre = x_hat and width = 0.
     """
     center, lo, hi = neutro_bounds(100.0, 0.8, 0.5, 0.3, a=0.1, b=0.1, g=0.1)
     assert np.isclose(center, 105.0), f"Expected center=105.0, got {center}"
     assert np.isclose(lo, 100.0), f"Expected lo=100.0, got {lo}"
     assert np.isclose(hi, 110.0), f"Expected hi=110.0, got {hi}"
 
-    # Avec T = I = F = 0 : centre = x_hat et largeur = 0
+    # With T = I = F = 0: centre = x_hat and width = 0
     center_zero, lo_zero, hi_zero = neutro_bounds(142.75, 0.0, 0.0, 0.0, a=0.1, b=0.1, g=0.1)
     assert np.isclose(center_zero, 142.75)
     assert np.isclose(hi_zero - lo_zero, 0.0)
@@ -114,7 +114,7 @@ def test_3_neutro_bounds_exact_and_zero():
 
 def test_4_permuting_y_does_not_affect_imputation(synthetic_dataset):
     """
-    Test 4 : Permuter y ne change ni theta_star ni les metriques d'imputation.
+    Test 4: permuting y changes neither theta_star nor the imputation metrics.
     """
     df, cfg = synthetic_dataset
     res1 = run_level(df, cfg, rate=20, regressor_name="Ridge", seed=42)
@@ -125,13 +125,13 @@ def test_4_permuting_y_does_not_affect_imputation(synthetic_dataset):
 
     res2 = run_level(df_perm, cfg, rate=20, regressor_name="Ridge", seed=42)
 
-    assert np.array_equal(res1["theta_star"], res2["theta_star"]), "theta_star doit etre identique apres permutation de y"
-    assert np.isclose(res1["rmse_imp_neutro"], res2["rmse_imp_neutro"]), "rmse_imp_neutro doit etre identique"
+    assert np.array_equal(res1["theta_star"], res2["theta_star"]), "theta_star must be identical after permuting y"
+    assert np.isclose(res1["rmse_imp_neutro"], res2["rmse_imp_neutro"]), "rmse_imp_neutro must be identical"
 
 
 def test_5_test_fmax_nan_before_eval(synthetic_dataset):
     """
-    Test 5 : Remplacer par NaN la vraie f_max des lignes de test avant l'etape g ne change pas theta_star.
+    Test 5: replacing the true test f_max by NaN before step g does not change theta_star.
     """
     df, cfg = synthetic_dataset
     res_normal = run_level(df, cfg, rate=20, regressor_name="Ridge", seed=42)
@@ -145,14 +145,14 @@ def test_5_test_fmax_nan_before_eval(synthetic_dataset):
     res_nan = run_level(df_nan, cfg, rate=20, regressor_name="Ridge", seed=42)
 
     assert np.array_equal(res_normal["theta_star"], res_nan["theta_star"]), (
-        "theta_star doit etre identique meme si f_max du test est mise a NaN avant l'etape g"
+        "theta_star must be identical even if the test f_max is set to NaN before step g"
     )
 
 
 def test_6_only_missing_test_rows_modified(synthetic_dataset):
     """
-    Test 6 : Seules les lignes manquantes du test sont modifiees.
-    Les valeurs observees restent egales bit a bit.
+    Test 6: only the missing test rows are modified.
+    The observed values stay bit-for-bit equal.
     """
     df, cfg = synthetic_dataset
     res = run_level(df, cfg, rate=30, regressor_name="Ridge", seed=42)
@@ -163,30 +163,30 @@ def test_6_only_missing_test_rows_modified(synthetic_dataset):
 
     obs_original = df.loc[test_obs_idx, "f_max"].values
     obs_test_out = fmax_test.loc[test_obs_idx].values
-    assert np.array_equal(obs_original, obs_test_out), "Les lignes observees du test doivent rester egales bit a bit"
+    assert np.array_equal(obs_original, obs_test_out), "The observed test rows must stay bit-for-bit equal"
 
     miss_original = df.loc[test_missing_idx, "f_max"].values
     miss_test_out = fmax_test.loc[test_missing_idx].values
-    assert not np.array_equal(miss_original, miss_test_out), "Les lignes manquantes doivent etre modifiees"
+    assert not np.array_equal(miss_original, miss_test_out), "The missing rows must be modified"
 
 
 def test_7_deterministic_reproducibility(synthetic_dataset):
     """
-    Test 7 : Deux executions avec seed = 42 donnent un theta_star identique.
+    Test 7: two runs with seed = 42 give an identical theta_star.
     """
     df, cfg = synthetic_dataset
     res1 = run_level(df, cfg, rate=20, regressor_name="Ridge", seed=42)
     res2 = run_level(df, cfg, rate=20, regressor_name="Ridge", seed=42)
 
-    assert np.array_equal(res1["theta_star"], res2["theta_star"]), "theta_star doit etre identique entre deux runs"
+    assert np.array_equal(res1["theta_star"], res2["theta_star"]), "theta_star must be identical between two runs"
     assert np.isclose(res1["rmse_imp_neutro"], res2["rmse_imp_neutro"])
     assert np.isclose(res1["picp_neutro"], res2["picp_neutro"])
 
 
 def test_8_placebo_synthetic():
     """
-    Test 8 : Placebo : sur un dataset synthetique ou f_max = g(features) + bruit homoscedastique independant,
-    a chaque taux de 10 a 70 %, |rmse_neutro - rmse_regression| / rmse_regression < 0.02.
+    Test 8: placebo: on a synthetic dataset where f_max = g(features) + independent homoscedastic noise,
+    at every rate from 10 to 70 %, |rmse_neutro - rmse_regression| / rmse_regression < 0.02.
     """
     rng = np.random.default_rng(42)
     n = 6000
@@ -213,13 +213,13 @@ def test_8_placebo_synthetic():
         rmse_neutro = res["rmse_imp_neutro"]
         rel_diff = abs(rmse_neutro - rmse_reg) / rmse_reg
         assert rel_diff < 0.02, (
-            f"Taux {rate}% : diff relative {rel_diff:.4f} >= 0.02 (reg={rmse_reg:.4f}, neutro={rmse_neutro:.4f})"
+            f"Rate {rate}%: relative difference {rel_diff:.4f} >= 0.02 (reg={rmse_reg:.4f}, neutro={rmse_neutro:.4f})"
         )
 
 
 def test_9_grouping_score_uncertainty_linear_regression():
     """
-    Test 9 : grouping_score(..., mode='uncertainty') leve une ValueError pour LinearRegression.
+    Test 9: grouping_score(..., mode='uncertainty') raises a ValueError for LinearRegression.
     """
     model = LinearRegression()
     X = np.random.randn(20, 5)
@@ -247,3 +247,25 @@ def test_11_drop_columns_removes_feature(synthetic_dataset):
     cfg2 = dict(cfg, drop_columns=[extra])
     res = run_level(df, cfg2, rate=30, regressor_name="Ridge", seed=42)
     assert np.isfinite(res["rmse_imp_reg"]) and 0.0 <= res["picp_conf"] <= 1.0
+
+
+def test_12_decoupled_cv_centre_mode(synthetic_dataset):
+    """H1: decoupled centre + CV shrinkage, with the Winkler fitness for I; deterministic at seed = 42."""
+    df, cfg = synthetic_dataset
+    fit = dict(cfg["fitness"], width_mode="winkler", centre_mode="decoupled_cv")
+    fit["lambda"] = 0.2
+    cfg2 = dict(cfg, fitness=fit)
+    r1 = run_level(df, cfg2, rate=30, regressor_name="Ridge", seed=42)
+    r2 = run_level(df, cfg2, rate=30, regressor_name="Ridge", seed=42)
+    assert r1["shrink_rho"] in (0.0, 0.25, 0.5, 0.75, 1.0)
+    assert np.array_equal(r1["theta_star"], r2["theta_star"])
+    assert np.isfinite(r1["rmse_imp_neutro"]) and 0.0 <= r1["picp_neutro"] <= 1.0
+    # default mode unchanged: joint, rho = 1
+    assert run_level(df, cfg, rate=30, regressor_name="Ridge", seed=42)["shrink_rho"] == 1.0
+
+
+def test_13_unknown_centre_mode_raises(synthetic_dataset):
+    df, cfg = synthetic_dataset
+    cfg2 = dict(cfg, fitness=dict(cfg["fitness"], centre_mode="bogus"))
+    with pytest.raises(ValueError):
+        run_level(df, cfg2, rate=30, regressor_name="Ridge", seed=42)

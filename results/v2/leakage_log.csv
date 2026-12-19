@@ -1,0 +1,19 @@
+ruleset,dataset,column,rule,partner,explained,value
+D5,LifeStyle,cal_balance,R2,Calories,Calories_Burned,1.0
+extended,LifeStyle,cal_balance,R2,Calories,Calories_Burned,1.0
+extended,LifeStyle,expected_burn,R2-log,Burns Calories (per 30 min),Session_Duration (hours),0.9999999999999968
+extended,Adult,education,R3,,education.num,1.0
+D5,naval_propulsion_plant,lever_position,R1,,gt_compressor_outlet_air_temperature,0.9827475565220221
+D5,naval_propulsion_plant,ship_speed,R1,,gt_compressor_outlet_air_temperature,0.9811608556713519
+D5,naval_propulsion_plant,gas_turbine_shaft_torque,R1,,gt_compressor_outlet_air_temperature,0.9902267211967476
+D5,naval_propulsion_plant,gas_turbine_rate_of_revolutions,R1,,gt_compressor_outlet_air_temperature,0.9892776678661273
+D5,naval_propulsion_plant,starboard_propeller_torque,R1,,gt_compressor_outlet_air_temperature,0.9873689958982067
+D5,naval_propulsion_plant,port_propeller_torque,R1,,gt_compressor_outlet_air_temperature,0.9873689958982067
+D5,naval_propulsion_plant,hp_turbine_exit_temperature,R1,,gt_compressor_outlet_air_temperature,0.9923075570943152
+D5,naval_propulsion_plant,hp_turbine_exit_pressure,R1,,gt_compressor_outlet_air_temperature,0.9917043294123462
+D5,naval_propulsion_plant,gt_compressor_outlet_air_pressure,R1,,gt_compressor_outlet_air_temperature,0.9943725099964419
+D5,naval_propulsion_plant,gas_turbine_exhaust_gas_pressure,R1,,gt_compressor_outlet_air_temperature,0.9834610287213246
+D5,video_transcoding,o_height,R1,,o_width,0.9944920964148815
+D5,kings_county,sqft_above,R2,sqft_basement,sqft_living,1.0
+D5,fps_benchmark,GpuBandwidth,R1,,GpuPixelRate,0.9813789338161008
+D5,health_insurance,whi_yes,R1,,whi_no,1.0

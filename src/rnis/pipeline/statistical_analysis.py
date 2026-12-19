@@ -2,11 +2,11 @@
 """
 statistical_analysis.py
 =======================
-Analyse statistique rigoureuse des résultats de Phase 2 :
-- Comparaison out-of-sample : Régression seule vs Calibration scalaire vs Correction neutrosophique GA
-- Test de Wilcoxon apparié sur les 10 seeds pour chaque niveau de masquage (10% à 70%)
-- Métriques d'imputation (RMSE, MAE, R², PICP, MPIW) et métriques avales (Calories_Burned en kcal)
-- Rapport en français sans compromis : les gains/pertes sont rapportés exactement tels qu'obtenus.
+Statistical analysis of the Phase 2 results:
+- Out-of-sample comparison: regression alone vs scalar calibration vs GA neutrosophic correction
+- Paired Wilcoxon test over the 10 seeds for each masking level (10% to 70%)
+- Imputation metrics (RMSE, MAE, R², PICP, MPIW) and downstream metrics (Calories_Burned in kcal)
+- Gains and losses are reported exactly as obtained.
 """
 
 from rnis.paths import COMPARE_DIR
@@ -20,38 +20,38 @@ from scipy.stats import wilcoxon
 def run_statistical_analysis(csv_path=str(COMPARE_DIR / "ga_all_levels_summary.csv")):
     path = Path(csv_path)
     if not path.exists():
-        print(f"Erreur: Le fichier {csv_path} n'existe pas encore.")
+        print(f"Error: file {csv_path} does not exist yet.")
         return None
 
     df = pd.read_csv(path)
-    print(f"Dataset chargé : {len(df)} lignes depuis {csv_path}")
-    print(f"Colonnes disponibles : {list(df.columns)}")
+    print(f"Dataset loaded: {len(df)} rows from {csv_path}")
+    print(f"Available columns: {list(df.columns)}")
 
     levels = sorted(df["missing_percent"].unique())
     regressors = sorted(df["regressor"].unique())
     n_seeds = len(df["seed"].unique()) if "seed" in df.columns else 1
 
-    print(f"\nNiveaux de masquage : {levels}")
-    print(f"Régresseurs ({len(regressors)}) : {regressors}")
-    print(f"Nombre de seeds : {n_seeds}")
+    print(f"\nMasking levels: {levels}")
+    print(f"Regressors ({len(regressors)}): {regressors}")
+    print(f"Number of seeds: {n_seeds}")
 
     # -------------------------------------------------------------------------
-    # 1. Analyse globale par taux (moyennée sur les régresseurs ou meilleur régresseur)
+    # 1. Global analysis per rate (best regressor per level)
     # -------------------------------------------------------------------------
     results_table = []
 
     print("\n" + "=" * 90)
-    print("BILAN STATISTIQUE PAR TAUX DE MASQUAGE (10 SEEDS APPARIÉES)")
+    print("STATISTICAL SUMMARY BY MASKING RATE (10 PAIRED SEEDS)")
     print("=" * 90)
 
     for lvl in levels:
         sub = df[df["missing_percent"] == lvl]
 
-        # Si multi-régresseurs, nous pouvons analyser :
-        # A) Soit sur le meilleur régresseur (le plus compétitif)
-        # B) Soit globalement sur l'ensemble des runs (appariés par seed/regresseur)
+        # With several regressors, the analysis can use either:
+        # A) the best regressor (the most competitive one), or
+        # B) all runs together (paired by seed/regressor)
         
-        # Identification du meilleur régresseur sur ce niveau (min mean rmse_imp_reg)
+        # Identify the best regressor at this level (min mean rmse_imp_reg)
         reg_means = sub.groupby("regressor")["rmse_imp_reg"].mean()
         best_reg = reg_means.idxmin()
 
@@ -90,8 +90,8 @@ def run_statistical_analysis(csv_path=str(COMPARE_DIR / "ga_all_levels_summary.c
         mpiw_mean = sub_best["mpiw_neutro"].mean() if "mpiw_neutro" in sub_best.columns else np.nan
 
         results_table.append({
-            "Taux (%)": lvl,
-            "Meilleur Régresseur": best_reg,
+            "Rate (%)": lvl,
+            "Best regressor": best_reg,
             "RMSE Reg (mean ± std)": f"{reg_vals.mean():.4f} ± {reg_vals.std():.4f}",
             "RMSE Scal (mean ± std)": f"{scal_vals.mean():.4f} ± {scal_vals.std():.4f}",
             "RMSE Neutro (mean ± std)": f"{neut_vals.mean():.4f} ± {neut_vals.std():.4f}",
@@ -107,7 +107,7 @@ def run_statistical_analysis(csv_path=str(COMPARE_DIR / "ga_all_levels_summary.c
     print(summary_table_df.to_string(index=False))
 
     # -------------------------------------------------------------------------
-    # 2. Analyse avale (Calories_Burned en kcal) pour le meilleur régresseur
+    # 2. Downstream analysis (Calories_Burned in kcal) for the best regressor
     # -------------------------------------------------------------------------
     target_table = []
     for lvl in levels:
@@ -128,21 +128,21 @@ def run_statistical_analysis(csv_path=str(COMPARE_DIR / "ga_all_levels_summary.c
                 stat, p_val = np.nan, np.nan
         gain_pct = (tb_vals.mean() - tn_vals.mean()) / tb_vals.mean() * 100.0
         target_table.append({
-            "Taux (%)": lvl,
-            "Régresseur": best_reg,
-            "Cible Base (kcal)": f"{tb_vals.mean():.4f} ± {tb_vals.std():.4f}",
-            "Cible Neutro (kcal)": f"{tn_vals.mean():.4f} ± {tn_vals.std():.4f}",
-            "Gain Cible (%)": f"{gain_pct:+.2f}%",
-            "Wilcoxon Cible (p-val)": f"p={p_val:.4f}" if not np.isnan(p_val) else "N/A"
+            "Rate (%)": lvl,
+            "Regressor": best_reg,
+            "Target base (kcal)": f"{tb_vals.mean():.4f} ± {tb_vals.std():.4f}",
+            "Target neutro (kcal)": f"{tn_vals.mean():.4f} ± {tn_vals.std():.4f}",
+            "Target gain (%)": f"{gain_pct:+.2f}%",
+            "Target Wilcoxon (p-val)": f"p={p_val:.4f}" if not np.isnan(p_val) else "N/A"
         })
     target_table_df = pd.DataFrame(target_table)
     print("\n" + "=" * 90)
-    print("ÉVALUATION EN AVAL : CIBLE Calories_Burned (kcal)")
+    print("DOWNSTREAM EVALUATION: TARGET Calories_Burned (kcal)")
     print("=" * 90)
     print(target_table_df.to_string(index=False))
 
     # -------------------------------------------------------------------------
-    # 3. Moyenne globale sur l'ensemble des 14 régresseurs (140 runs par taux)
+    # 3. Global mean over all 14 regressors (140 runs per rate)
     # -------------------------------------------------------------------------
     global_table = []
     for lvl in levels:
@@ -158,16 +158,16 @@ def run_statistical_analysis(csv_path=str(COMPARE_DIR / "ga_all_levels_summary.c
             stat, p_val = np.nan, np.nan
         gain_pct = (r_all.mean() - n_all.mean()) / r_all.mean() * 100.0
         global_table.append({
-            "Taux (%)": lvl,
+            "Rate (%)": lvl,
             "RMSE Reg (Global)": f"{r_all.mean():.4f} ± {r_all.std():.4f}",
             "RMSE Scal (Global)": f"{s_all.mean():.4f} ± {s_all.std():.4f}",
             "RMSE Neutro (Global)": f"{n_all.mean():.4f} ± {n_all.std():.4f}",
-            "Gain Global (%)": f"{gain_pct:+.2f}%",
+            "Global gain (%)": f"{gain_pct:+.2f}%",
             "Wilcoxon Global": f"p={p_val:.4e}" if not np.isnan(p_val) else "N/A"
         })
     global_table_df = pd.DataFrame(global_table)
     print("\n" + "=" * 90)
-    print("BILAN GLOBAL TOUS RÉGRESSEURS CONFONDUS (140 RUNS PAR TAUX)")
+    print("GLOBAL SUMMARY, ALL REGRESSORS POOLED (140 RUNS PER RATE)")
     print("=" * 90)
     print(global_table_df.to_string(index=False))
 

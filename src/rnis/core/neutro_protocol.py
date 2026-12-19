@@ -1,10 +1,10 @@
 """
 neutro_protocol.py
 ==================
-Protocole strict de correction neutrosophique sans fuite de donnees (Phase 2).
-Chromosome continu a 3K genes reels dans [0, 1] (un triplet (T, I, F) par groupe).
-Regroupement par quantiles de grouping_score.
-Fournit :
+Strict leakage-free neutrosophic correction protocol (Phase 2).
+Continuous chromosome of 3K real genes in [0, 1] (one (T, I, F) triplet per group).
+Grouping by quantiles of grouping_score.
+Provides:
   - quantile_edges
   - assign_groups
   - decode
@@ -32,39 +32,39 @@ ALPHA = BETA = GAMMA = 0.1
 
 
 def quantile_edges(s_val, K):
-    """Bornes de K groupes de meme taille, calculees sur la validation du train."""
+    """Edges of K equal-size groups, computed on the training validation set."""
     return np.quantile(s_val, np.linspace(0.0, 1.0, K + 1))
 
 
 def assign_groups(s, edges):
-    """Groupe 0..K-1 ; les scores hors bornes vont dans le premier ou le dernier groupe."""
+    """Group 0..K-1; out-of-range scores go to the first or last group."""
     K = len(edges) - 1
     return np.clip(np.searchsorted(edges[1:-1], s, side="left"), 0, K - 1)
 
 
 def decode(theta, K):
-    """Decodage du chromosome continu 3K genes en matrice K x 3 (colonnes T, I, F)."""
+    """Decode the continuous 3K-gene chromosome into a K x 3 matrix (columns T, I, F)."""
     return theta.reshape(K, 3)
 
 
 def neutro_bounds(x_hat, T, I, F, a=ALPHA, b=BETA, g=GAMMA):
     """
-    Calcule le centre et les bornes de l'intervalle neutrosophique.
-    T et F deplacent le centre, I fixe la largeur.
+    Compute the centre and bounds of the neutrosophic interval.
+    T and F shift the centre, I sets the width.
     """
-    center = x_hat * (1.0 + a * T - g * F)   # T et F deplacent le centre
-    half = b * I * np.abs(x_hat)             # I fixe la largeur
+    center = x_hat * (1.0 + a * T - g * F)   # T and F shift the centre
+    half = b * I * np.abs(x_hat)             # I sets the width
     return center, center - half, center + half
 
 
 def fitness(theta, x_hat, x_true, groups, K, target_cov=0.90, lam=1.0, eta=0.01, weights=(ALPHA, BETA, GAMMA),
             width_mode="none"):
     """
-    Fonction de cout du GA :
-    RMSE normalisee + terme d'intervalle + regularisation L2 sur T et F.
-    width_mode = "none"    : terme d'intervalle lam * |PICP - target_cov| (version v2, sans terme de largeur).
-    width_mode = "winkler" : terme d'intervalle lam * WIS / sigma (score de Winkler normalise), qui
-                             penalise a la fois la largeur et les valeurs hors intervalle.
+    GA cost function:
+    normalised RMSE + interval term + L2 regularisation on T and F.
+    width_mode = "none"    : interval term lam * |PICP - target_cov| (coverage only, no width term).
+    width_mode = "winkler" : interval term lam * WIS / sigma (normalised Winkler score), which
+                             penalises both the width and the values outside the interval.
     """
     tif = decode(theta, K)
     T, I, F = tif[groups].T
@@ -83,8 +83,8 @@ def fitness(theta, x_hat, x_true, groups, K, target_cov=0.90, lam=1.0, eta=0.01,
 
 def ga_fit(fit_fn, n_genes, pop=30, gens=50, cx=0.5, mut=0.02, sigma=0.1, k=3, seed=42):
     """
-    Optimisation genetique continue pour chromosome theta in [0, 1]^(3K).
-    Tournoi k=3, croisement uniforme, mutation gaussienne vectorisee, elitisme de 1.
+    Continuous genetic optimisation of a chromosome theta in [0, 1]^(3K).
+    Tournament k=3, uniform crossover, vectorised Gaussian mutation, elitism of 1.
     """
     rng = np.random.default_rng(seed)
     P = rng.random((pop, n_genes))
@@ -103,7 +103,7 @@ def ga_fit(fit_fn, n_genes, pop=30, gens=50, cx=0.5, mut=0.02, sigma=0.1, k=3, s
 
 def scalar_calibration(x_hat, x_true, groups, K, lo=0.9, hi=1.2):
     """
-    Calibration scalaire par groupe c_k = argmin ||x_true - c_k * x_hat||^2.
+    Per-group scalar calibration c_k = argmin ||x_true - c_k * x_hat||^2.
     """
     num = np.bincount(groups, weights=x_true * x_hat, minlength=K)
     den = np.bincount(groups, weights=x_hat ** 2, minlength=K)
@@ -112,25 +112,25 @@ def scalar_calibration(x_hat, x_true, groups, K, lo=0.9, hi=1.2):
 
 def grouping_score(model, X, mode="imputed"):
     """
-    Score servant a partitionner les observations en quantiles :
-    - mode 'imputed' (par defaut) : renvoie model.predict(X), soit s_i = x_hat_i.
-    - mode 'uncertainty' : ecart-type des predictions des arbres. Disponible pour RandomForest et ExtraTrees.
+    Score used to partition the observations into quantiles:
+    - mode 'imputed' (default): returns model.predict(X), i.e. s_i = x_hat_i.
+    - mode 'uncertainty': standard deviation of the tree predictions. Available for RandomForest and ExtraTrees.
     """
     if mode == "imputed":
         return np.asarray(model.predict(X), dtype=float)
     elif mode == "uncertainty":
         if not hasattr(model, "estimators_"):
             raise ValueError(
-                f"Le mode 'uncertainty' n'est disponible que pour les modeles possedant estimators_ (RandomForest, ExtraTrees). Recu : {type(model).__name__}"
+                f"Mode 'uncertainty' is only available for models with estimators_ (RandomForest, ExtraTrees). Got: {type(model).__name__}"
             )
         preds = np.stack([e.predict(X) for e in model.estimators_])
         return np.std(preds, axis=0)
     else:
-        raise ValueError(f"Mode de regroupement inconnu : '{mode}'")
+        raise ValueError(f"Unknown grouping mode: '{mode}'")
 
 
 def conformal_quantile(scores, coverage=0.90):
-    """Quantile conforme split (niveau fini ceil((n+1)c)/n, methode 'higher')."""
+    """Split-conformal quantile (finite-sample level ceil((n+1)c)/n, method 'higher')."""
     scores = np.asarray(scores, dtype=float)
     n = len(scores)
     if n == 0:
@@ -140,7 +140,7 @@ def conformal_quantile(scores, coverage=0.90):
 
 
 def interval_metrics(x_true, lo, hi, coverage=0.90):
-    """PICP, MPIW et interval score de Winkler (alpha = 1 - coverage)."""
+    """PICP, MPIW and Winkler interval score (alpha = 1 - coverage)."""
     a = 1.0 - coverage
     picp = float(np.mean((x_true >= lo) & (x_true <= hi)))
     mpiw = float(np.mean(hi - lo))
@@ -148,27 +148,80 @@ def interval_metrics(x_true, lo, hi, coverage=0.90):
     return picp, mpiw, wis
 
 
+def centre_fitness(theta, x_hat, x_true, groups, K, weights, eta):
+    """Centre-only fitness: normalised RMSE + L2 on (T, F). I plays no role."""
+    tif = decode(theta, K)
+    T, I, F = tif[groups].T
+    c = x_hat * (1.0 + weights[0] * T - weights[2] * F)
+    sd = np.std(x_true) + 1e-12
+    return np.sqrt(np.mean((x_true - c) ** 2)) / sd + eta * np.mean(tif[:, 0] ** 2 + tif[:, 2] ** 2)
+
+
+def fit_width_given_centre(theta, K, fit_objective, seed, ga_kw):
+    """Stage 2: T and F frozen, the GA optimises the K degrees I with the full fitness."""
+    tif0 = decode(np.asarray(theta, dtype=float), K).copy()
+
+    def f_I(I):
+        t = tif0.copy(); t[:, 1] = I
+        return fit_objective(t.ravel())
+
+    I_star = ga_fit(f_I, n_genes=K, seed=seed + 1, **ga_kw)
+    tif0[:, 1] = I_star
+    return tif0.ravel()
+
+
+def fit_decoupled(x_hat, x_true, groups, K, fit_objective, weights, eta, seed, ga_kw):
+    """
+    Decoupled-centre variant (pre-declared for H1):
+      stage 1: (T_k, F_k) optimised on the RMSE of V only (the width term no longer pulls the centre);
+      stage 2: I_k optimised with the full fitness, centre frozen.
+    """
+    th1 = ga_fit(lambda th: centre_fitness(th, x_hat, x_true, groups, K, weights, eta), n_genes=3 * K, seed=seed, **ga_kw)
+    return fit_width_given_centre(th1, K, fit_objective, seed, ga_kw)
+
+
+def cv_shrinkage(x_hat, x_true, groups, K, weights, eta, seed, ga_kw, rho_grid=(0.0, 0.25, 0.5, 0.75, 1.0), n_folds=5):
+    """
+    Shrinkage of the neutrosophic shift, chosen by cross-validation INSIDE V:
+    for each fold, (T, F) are calibrated on the other folds and the shift rho * (alpha T - gamma F)
+    is evaluated on the held-out fold. rho = 0 returns the regression; ties go to the smallest rho.
+    The test set is never used.
+    """
+    from sklearn.model_selection import KFold
+    rho_grid = np.asarray(rho_grid, dtype=float)
+    sse = np.zeros(len(rho_grid))
+    for j, (tr, te) in enumerate(KFold(n_folds, shuffle=True, random_state=seed).split(x_hat)):
+        th = ga_fit(lambda t: centre_fitness(t, x_hat[tr], x_true[tr], groups[tr], K, weights, eta),
+                    n_genes=3 * K, seed=seed + 10 + j, **ga_kw)
+        tif = decode(th, K)
+        shift = (weights[0] * tif[:, 0] - weights[2] * tif[:, 2])[groups[te]]
+        pred = x_hat[te][None, :] * (1.0 + rho_grid[:, None] * shift[None, :])
+        sse += np.sum((x_true[te][None, :] - pred) ** 2, axis=1)
+    best = np.flatnonzero(sse <= sse.min() * (1 + 1e-12))[0]
+    return float(rho_grid[best])
+
+
 _FS_CACHE = {}
 
 
 def run_level(df, cfg, rate, regressor_name, seed=42):
     """
-    Protocole strict sans fuite de donnees (Phase 2) :
-      a. train_test_split des indices (test_size=0.25, random_state=seed) AVANT toute autre operation.
-      b. Masque MCAR de f_max au taux rate, separement dans le train et dans le test.
-      c. Masque de validation V : 20 % des lignes OBSERVEES du train (vraie valeur connue).
-      d. Ajuste StandardScaler, la selection de features et l'imputeur sur les lignes observees
-         du train hors V. Les features excluent f_max ET la cible Calories_Burned.
-         Impute V, calcule s_V = grouping_score(...), puis edges = quantile_edges(s_V, K)
-         et g_V = assign_groups(s_V, edges).
-      e. Verifie que K <= n_V // min_per_group (30). Sinon reduit K et avertit dans le log.
-      f. theta_star = ga_fit(fitness sur V), n_genes=3*K, seed=seed.
-         Calcule aussi c_k = scalar_calibration sur V.
-      g. Gele theta_star et edges. Impute les seules lignes MANQUANTES du test,
-         calcule leur score et leur groupe avec les edges geles, puis applique neutro_bounds.
-      h. Seulement a ce moment, compare a la vraie f_max du test (df_original) : rmse/mae/r2
-         pour regression, calibration scalaire et correction neutro, plus picp et mpiw.
-         Sauvegarde tif_per_group (K x 3), shift_per_group, n_per_group et K.
+    Strict leakage-free protocol (Phase 2):
+      a. train_test_split of the indices (test_size=0.25, random_state=seed) BEFORE any other operation.
+      b. MCAR mask of f_max at the given rate, separately in train and test.
+      c. Validation set V: 20 % of the OBSERVED training rows (true value known).
+      d. Fit StandardScaler, feature selection and the imputer on the observed training rows
+         outside V. The features exclude f_max AND the target (e.g. Calories_Burned).
+         Impute V, compute s_V = grouping_score(...), then edges = quantile_edges(s_V, K)
+         and g_V = assign_groups(s_V, edges).
+      e. Check that K <= n_V // min_per_group (30). Otherwise reduce K and log a warning.
+      f. theta_star = ga_fit(fitness on V), n_genes=3*K, seed=seed.
+         Also compute c_k = scalar_calibration on V.
+      g. Freeze theta_star and edges. Impute only the MISSING test rows,
+         compute their score and group with the frozen edges, then apply neutro_bounds.
+      h. Only then compare with the true test f_max (df_original): rmse/mae/r2
+         for regression, scalar calibration and neutro correction, plus picp and mpiw.
+         Store tif_per_group (K x 3), shift_per_group, n_per_group and K.
     """
     if isinstance(cfg, (str, Path)):
         with open(cfg, "r") as f:
@@ -180,19 +233,19 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
         df_work = df_work.drop(columns=drop_cols)
     _fm = cfg.get("feature_max_corr", "Session_Duration (hours)")
     if _fm in df_work.columns:
-        df_work[_fm] = df_work[_fm].astype(float)  # f_max entiere (ex. education.num) : evite l'erreur de dtype
+        df_work[_fm] = df_work[_fm].astype(float)  # integer f_max (e.g. education.num): avoids the dtype error
     _nc = cfg.get("neutrosophic", {})
     a_w, b_w, g_w = float(_nc.get("alpha", ALPHA)), float(_nc.get("beta", BETA)), float(_nc.get("gamma", GAMMA))
     n_samples = len(df_work)
     indices = np.arange(n_samples)
 
     # -------------------------------------------------------------
-    # a. train_test_split AVANT toute autre operation
+    # a. train_test_split BEFORE any other operation
     # -------------------------------------------------------------
     train_idx, test_idx = train_test_split(indices, test_size=0.25, random_state=seed)
 
     # -------------------------------------------------------------
-    # b. Masque MCAR de f_max au taux rate, separement train et test
+    # b. MCAR mask of f_max at the given rate, separately in train and test
     # -------------------------------------------------------------
     rng = np.random.default_rng(seed)
     miss_prob = float(rate) / 100.0 if float(rate) >= 1.0 else float(rate)
@@ -216,15 +269,15 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
     test_obs_idx = test_idx[~test_mask]
 
     # -------------------------------------------------------------
-    # c. Validation V : 20 % des lignes OBSERVEES du train
+    # c. Validation set V: 20 % of the OBSERVED training rows
     # -------------------------------------------------------------
     val_frac = float(cfg.get("val_frac", 0.2))
     train_fit_idx, val_idx = train_test_split(train_obs_idx, test_size=val_frac, random_state=seed)
 
     # -------------------------------------------------------------
-    # d. Ajuste StandardScaler, selection de features et imputeur
-    #    sur les lignes observees du train hors validation.
-    #    Features excluent f_max ET la cible Calories_Burned.
+    # d. Fit StandardScaler, feature selection and imputer
+    #    on the observed training rows outside validation.
+    #    Features exclude f_max AND the target.
     # -------------------------------------------------------------
     target_col = cfg.get("target_main", "Calories_Burned")
     fmax_col = cfg.get("feature_max_corr", "Session_Duration (hours)")
@@ -272,7 +325,7 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
 
     X_tr_fit_sub = X_train_fit_scaled[:, sel_feat_idx]
 
-    # Imputeur (regresseur Phase 1)
+    # Imputer (Phase 1 regressor)
     imputer, _, _ = get_best_regressor(
         regressor_name, X_tr_fit_sub, y_train_fit_fmax,
         cv=int(cfg.get("baseline_cv_folds", 5)),
@@ -284,7 +337,7 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
         imputer = Ridge(random_state=seed)
     imputer.fit(X_tr_fit_sub, y_train_fit_fmax)
 
-    # Imputation sur V et calcul du score de regroupement
+    # Impute V and compute the grouping score
     X_val = df_work.loc[val_idx, feature_cols].values.astype(float)
     X_val_scaled = scaler.transform(X_val)
     X_val_sub = X_val_scaled[:, sel_feat_idx]
@@ -297,21 +350,21 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
     s_val = grouping_score(imputer, X_val_sub, mode=score_mode)
 
     # -------------------------------------------------------------
-    # e. Nombre de groupes K et verification n_V // min_per_group
+    # e. Number of groups K and check n_V // min_per_group
     # -------------------------------------------------------------
     K = int(grouping_cfg.get("n_clusters", cfg.get("n_clusters", 5)))
     min_per_group = int(grouping_cfg.get("min_per_group", 30))
     n_V = len(val_idx)
     max_K = max(1, n_V // min_per_group)
     if K > max_K:
-        warnings.warn(f"K={K} reduit a {max_K} car n_V={n_V} < K * {min_per_group}")
+        warnings.warn(f"K={K} reduced to {max_K} because n_V={n_V} < K * {min_per_group}")
         K = max_K
 
     edges = quantile_edges(s_val, K)
     groups_val = assign_groups(s_val, edges)
 
     # -------------------------------------------------------------
-    # f. Calibration continue des 3K genes par ga_fit et calibration scalaire
+    # f. Continuous calibration of the 3K genes by ga_fit, and scalar calibration
     # -------------------------------------------------------------
     fit_cfg = cfg.get("fitness", {})
     target_cov = float(fit_cfg.get("target_coverage", cfg.get("target_coverage", 0.9)))
@@ -330,10 +383,27 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
     def fit_objective(theta):
         return fitness(theta, x_hat_val, x_true_val, groups_val, K, target_cov=target_cov, lam=lam, eta=eta, weights=(a_w, b_w, g_w), width_mode=width_mode)
 
-    theta_star = ga_fit(fit_objective, n_genes=3 * K, pop=pop, gens=gens, cx=cx, mut=mut, sigma=sigma, k=k_tourn, seed=seed)
+    centre_mode = str(fit_cfg.get("centre_mode", "joint"))
+    shrink_rho = 1.0
+    if centre_mode == "joint":
+        theta_star = ga_fit(fit_objective, n_genes=3 * K, pop=pop, gens=gens, cx=cx, mut=mut, sigma=sigma, k=k_tourn, seed=seed)
+    elif centre_mode in ("decoupled", "decoupled_cv"):
+        ga_kw = dict(pop=pop, gens=gens, cx=cx, mut=mut, sigma=sigma, k=k_tourn)
+        theta_star = fit_decoupled(x_hat_val, x_true_val, groups_val, K, fit_objective, (a_w, b_w, g_w), eta, seed, ga_kw)
+        if centre_mode == "decoupled_cv":
+            shrink_rho = cv_shrinkage(x_hat_val, x_true_val, groups_val, K, (a_w, b_w, g_w), eta, seed, ga_kw,
+                                      rho_grid=fit_cfg.get("rho_grid", [0.0, 0.25, 0.5, 0.75, 1.0]),
+                                      n_folds=int(fit_cfg.get("cv_folds", 5)))
+            theta_star = theta_star.reshape(K, 3).copy()
+            theta_star[:, [0, 2]] *= shrink_rho
+            theta_star = theta_star.ravel()
+            # I is re-optimised for the shrunk centre (T, F frozen)
+            theta_star = fit_width_given_centre(theta_star, K, fit_objective, seed, ga_kw)
+    else:
+        raise ValueError(f"Unknown centre_mode: {centre_mode}")
     c_k = scalar_calibration(x_hat_val, x_true_val, groups_val, K=K)
 
-    # Baselines d'intervalle conformes calibrees sur V (memes donnees que le GA)
+    # Conformal interval baselines calibrated on V (same data as the GA)
     q_conf = conformal_quantile(np.abs(x_true_val - x_hat_val), target_cov)
     rel_val = np.abs(x_true_val - x_hat_val) / (np.abs(x_hat_val) + 1e-12)
     q_rel_k = np.array([
@@ -343,7 +413,7 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
     ])
 
     # -------------------------------------------------------------
-    # g. Gele theta_star et edges. Application aux SEULES lignes MANQUANTES du test
+    # g. Freeze theta_star and edges. Apply to the MISSING test rows ONLY
     # -------------------------------------------------------------
     X_test_miss = df_work.loc[test_missing_idx, feature_cols].values.astype(float)
     X_test_miss_scaled = scaler.transform(X_test_miss)
@@ -365,7 +435,7 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
     n_per_group = np.bincount(groups_test_miss, minlength=K)
 
     # -------------------------------------------------------------
-    # h. Metriques d'imputation comparees a la vraie f_max du test
+    # h. Imputation metrics against the true test f_max
     # -------------------------------------------------------------
     x_true_test_miss = df_work.loc[test_missing_idx, fmax_col].values.astype(float)
     valid_test_eval = not np.all(np.isnan(x_true_test_miss))
@@ -403,7 +473,7 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
         wis_neutro = picp_conf = mpiw_conf = wis_conf = np.nan
         picp_confg = mpiw_confg = wis_confg = np.nan
 
-    # Evaluation en aval sur la cible (Calories_Burned)
+    # Downstream evaluation on the target
     if len(train_missing_idx) > 0:
         X_tr_miss = df_work.loc[train_missing_idx, feature_cols].values.astype(float)
         X_tr_miss_scaled = scaler.transform(X_tr_miss)
@@ -510,6 +580,7 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
         "shift_per_group": shift_per_group,
         "n_per_group": n_per_group,
         "K": K,
+        "shrink_rho": shrink_rho,
         "edges": edges,
         "c_k": c_k,
         "test_missing_idx": test_missing_idx,
@@ -520,10 +591,10 @@ def run_level(df, cfg, rate, regressor_name, seed=42):
 
 def run_k_sensitivity(df, cfg, rate, regressor_name, seed=42):
     """
-    Analyse de sensibilite a K (Etape 6) :
-    Pour chaque K de k_grid, coupe V en deux moities V1 et V2 (seed).
-    Calibre sur V1, note la fitness sur V2.
-    Le test n'est jamais utilise pour choisir K.
+    Sensitivity analysis for K (Step 6):
+    for each K in k_grid, split V into two halves V1 and V2 (seed).
+    Calibrate on V1, score the fitness on V2.
+    The test set is never used to choose K.
     """
     if isinstance(cfg, (str, Path)):
         with open(cfg, "r") as f:
@@ -535,7 +606,7 @@ def run_k_sensitivity(df, cfg, rate, regressor_name, seed=42):
         df_work = df_work.drop(columns=drop_cols)
     _fm = cfg.get("feature_max_corr", "Session_Duration (hours)")
     if _fm in df_work.columns:
-        df_work[_fm] = df_work[_fm].astype(float)  # f_max entiere (ex. education.num) : evite l'erreur de dtype
+        df_work[_fm] = df_work[_fm].astype(float)  # integer f_max (e.g. education.num): avoids the dtype error
     _nc = cfg.get("neutrosophic", {})
     a_w, b_w, g_w = float(_nc.get("alpha", ALPHA)), float(_nc.get("beta", BETA)), float(_nc.get("gamma", GAMMA))
     indices = np.arange(len(df_work))
@@ -555,7 +626,7 @@ def run_k_sensitivity(df, cfg, rate, regressor_name, seed=42):
     val_frac = float(cfg.get("val_frac", 0.2))
     train_fit_idx, val_idx = train_test_split(train_obs_idx, test_size=val_frac, random_state=seed)
 
-    # Coupe V en deux moities V1 et V2
+    # Split V into two halves V1 and V2
     v1_idx, v2_idx = train_test_split(val_idx, test_size=0.5, random_state=seed)
 
     target_col = cfg.get("target_main", "Calories_Burned")
@@ -646,13 +717,13 @@ def run_k_sensitivity(df, cfg, rate, regressor_name, seed=42):
         g_v1 = assign_groups(s_v1, edges)
         g_v2 = assign_groups(s_v2, edges)
 
-        # Calibre sur V1
+        # Calibrate on V1
         theta_star = ga_fit(
             lambda th: fitness(th, x_hat_v1, x_true_v1, g_v1, K, target_cov=target_cov, lam=lam, eta=eta, weights=(a_w, b_w, g_w), width_mode=width_mode),
             n_genes=3 * K, pop=pop, gens=gens, cx=cx, mut=mut, sigma=sigma, k=k_tourn, seed=seed
         )
 
-        # Evalue sur V2 avec les edges et theta_star de V1
+        # Evaluate on V2 with the edges and theta_star from V1
         val1_fit = float(fitness(theta_star, x_hat_v1, x_true_v1, g_v1, K, target_cov=target_cov, lam=lam, eta=eta, weights=(a_w, b_w, g_w), width_mode=width_mode))
         val2_fit = float(fitness(theta_star, x_hat_v2, x_true_v2, g_v2, K, target_cov=target_cov, lam=lam, eta=eta, weights=(a_w, b_w, g_w), width_mode=width_mode))
 

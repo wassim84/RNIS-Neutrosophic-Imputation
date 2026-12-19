@@ -123,21 +123,21 @@ def main(config_file):
         X_missing, idx_missing = inject_missing(X_full, fmax, missing_percent)
 
         obs_idx = X_missing.index[X_missing[fmax].notnull()]
-        # Split de validation interne aux lignes observées (aucune fuite des lignes de test idx_missing)
+        # Internal validation split within the observed rows (no leakage from the idx_missing test rows)
         obs_tr_idx, obs_val_idx = train_test_split(obs_idx, test_size=0.2, random_state=42)
 
         # --------- Statistical Imputation ---------
         for imputer_name in stat_imputers:
             strategy = imputer_name if imputer_name in ["mean", "median", "most_frequent"] else "mean"
 
-            # 1. Évaluation sur validation interne
+            # 1. Evaluation on the internal validation set
             imp_val = SimpleImputer(strategy=strategy)
             imp_val.fit(X_missing.loc[obs_tr_idx, [fmax]])
             y_val_pred = np.full(len(obs_val_idx), imp_val.statistics_[0])
             y_val_true = X_full.loc[obs_val_idx, fmax]
             val_score = rmse(y_val_true, y_val_pred)
 
-            # 2. Entraînement sur toutes les lignes observées pour test
+            # 2. Training on all observed rows for the test
             imp_full = SimpleImputer(strategy=strategy)
             imp_full.fit(X_missing.loc[obs_idx, [fmax]])
             y_test_pred = imp_full.transform(X_missing.loc[idx_missing, [fmax]]).ravel()
@@ -167,7 +167,7 @@ def main(config_file):
             y_test_true = X_full.loc[idx_missing, fmax]
 
             try:
-                # 1. Évaluation sur validation interne
+                # 1. Evaluation on the internal validation set
                 reg_val, best_params, _ = get_best_regressor(
                     reg_name, X_tr, y_tr, cv=gs_cv, seed=42, enabled=gs_enabled
                 )
@@ -178,7 +178,7 @@ def main(config_file):
                 y_val_pred = reg_val.predict(X_val)
                 val_score = rmse(y_val_true, y_val_pred)
 
-                # 2. Entraînement sur toutes les lignes observées pour test
+                # 2. Training on all observed rows for the test
                 reg_full, _, _ = get_best_regressor(
                     reg_name, X_full_obs, y_full_obs, cv=gs_cv, seed=42, enabled=gs_enabled
                 )
@@ -201,13 +201,13 @@ def main(config_file):
             except Exception as e:
                 print(f"Skipping {reg_name} due to error: {e}")
 
-        # Sélection du meilleur imputeur SUR LA VALIDATION INTERNE (min val_rmse)
+        # Choose the best imputer ON THE INTERNAL VALIDATION SET (min val_rmse)
         current_level_results = [r for r in results_list if r["missing_percent"] == missing_percent]
         if current_level_results:
             best_curr = min(current_level_results, key=lambda x: x["val_rmse"])
-            print(f"   -> Best for {missing_percent}% (sélectionné sur Val-RMSE={best_curr['val_rmse']:.4f}): {best_curr['imputer_name']}")
+            print(f"   -> Best for {missing_percent}% (selected on Val-RMSE={best_curr['val_rmse']:.4f}): {best_curr['imputer_name']}")
             
-            # Reconstitution du dataset imputé avec le meilleur modèle retenu
+            # Rebuild the imputed dataset with the best selected model
             X_best_imputed = X_missing.copy()
             if best_curr["imputer_type"] == "Statistical":
                 imp = SimpleImputer(strategy=best_curr["imputer_name"])

@@ -4,7 +4,7 @@ plot_3methods_per_regressor.py
 ------------------------------
 Generates detailed RMSE curves and comparisons for EACH regressor across missingness levels (10% to 70%):
   1. Baseline (Statistique - Mean Imputation)
-  2. Régresseur Classique (Phase 1 Regressor Imputation)
+  2. Classical regressor (Phase 1 regressor imputation)
   3. GA + Neutrosophique (Phase 2 Neutrosophic GA Optimization)
 
 Outputs:
@@ -245,7 +245,7 @@ def main():
     
     # 7. Print summary table to console
     print("\n" + "=" * 110)
-    print(f"{'Régresseur':<18} | {'Stat RMSE (moy)':<16} | {'Reg RMSE (moy)':<16} | {'Neutro RMSE (moy)':<18} | {'Gain vs Reg (%)':<15}")
+    print(f"{'Regressor':<18} | {'Stat RMSE (mean)':<16} | {'Reg RMSE (mean)':<16} | {'Neutro RMSE (mean)':<18} | {'Gain vs Reg (%)':<15}")
     print("-" * 110)
     
     summary_by_reg = df_merged.groupby("regressor").agg({

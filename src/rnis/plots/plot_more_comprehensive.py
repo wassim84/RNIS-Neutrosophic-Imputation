@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
 plot_more_comprehensive.py
-Génère des visualisations avancées supplémentaires pour RNIS :
-1. Trade-off PICP (Couverture) vs MPIW (Largeur d'intervalle) avec ligne de référence 90%
-2. Impact sur la tâche avale (Rings) : RMSE Baseline vs RMSE Neutro
-3. Analyse des variables retenues dans selected_chromosome.txt (corrélations + statut AG)
-4. Analyse de l'Indétermination I et du déplacement neutrosophique (T - F)
+Generates additional advanced plots for RNIS:
+1. PICP (coverage) vs MPIW (interval width) trade-off with a 90% reference line
+2. Impact on the downstream task (Rings): baseline RMSE vs neutro RMSE
+3. Analysis of the variables kept in selected_chromosome.txt (correlations + GA status)
+4. Analysis of the indeterminacy I and of the neutrosophic shift (T - F)
 """
 
 from rnis.paths import COMPARE_DIR, CONFIG_PATH, PHASE1_DIR, PLOTS_DIR
@@ -24,7 +24,7 @@ plt.rcParams.update({"font.size": 11, "font.family": "sans-serif"})
 OUT_DIR = str(PLOTS_DIR)
 os.makedirs(OUT_DIR, exist_ok=True)
 
-# 1. Chargement des données agrégées Phase 2
+# 1. Load the aggregated Phase 2 data
 agg_csv = str(COMPARE_DIR / "ga_all_levels_summary_aggregated.csv")
 if os.path.exists(agg_csv):
     df_agg = pd.read_csv(agg_csv)
@@ -75,7 +75,7 @@ if df_agg is not None:
     plt.close()
     print(f"Saved: {p1}")
 
-# --- Plot 2: Impact sur la tâche avale (Rings) ---
+# --- Plot 2: impact on the downstream task (Rings) ---
 if df_agg is not None and "rmse_target_base_mean" in df_agg.columns:
     fig, ax = plt.subplots(figsize=(9, 5.5))
     rates = sorted(df_agg["missing_percent"].unique())
@@ -103,7 +103,7 @@ if df_agg is not None and "rmse_target_base_mean" in df_agg.columns:
     plt.close()
     print(f"Saved: {p2}")
 
-# --- Plot 3: Caractérisation des variables de selected_chromosome.txt ---
+# --- Plot 3: characterisation of the variables in selected_chromosome.txt ---
 try:
     with open(CONFIG_PATH) as f:
         cfg = json.load(f)
@@ -113,13 +113,13 @@ try:
 
     corrs = df.drop(columns=[target]).corrwith(df[target]).abs().sort_values(ascending=True)
 
-    # Lire les features retenues dans selected_chromosome.txt
+    # Read the features kept in selected_chromosome.txt
     txt_path = str(PHASE1_DIR / "selected_chromosome.txt")
     selected_set = set()
     if os.path.exists(txt_path):
         with open(txt_path, "r", encoding="utf-8") as f:
             for line in f:
-                if "|" in line and "Mandatory" in line or "Sélectionnée par AG" in line:
+                if "|" in line and "Mandatory" in line or "Selected by the GA" in line:
                     parts = [p.strip() for p in line.split("|")]
                     if len(parts) >= 2:
                         selected_set.add(parts[1])
@@ -127,11 +127,11 @@ try:
     colors = []
     for feat in corrs.index:
         if feat == fmax:
-            colors.append("#d62728") # Rouge (Mandatory)
+            colors.append("#d62728") # Red (mandatory)
         elif feat in selected_set:
-            colors.append("#2ca02c") # Vert (Sélectionnée)
+            colors.append("#2ca02c") # Green (selected)
         else:
-            colors.append("#7f7f7f") # Gris (Éliminée)
+            colors.append("#7f7f7f") # Grey (removed)
 
     fig, ax = plt.subplots(figsize=(10, 6))
     bars = ax.barh(corrs.index, corrs.values, color=colors, edgecolor="black", alpha=0.85, height=0.65)
@@ -139,7 +139,7 @@ try:
     ax.set_xlabel("Absolute Correlation with Target (Rings)")
     ax.set_title("GA Feature Selection (Binary Chromosome) — Abalone", fontweight="bold")
     
-    # Légende personnalisée
+    # Custom legend
     from matplotlib.patches import Patch
     legend_elements = [
         Patch(facecolor="#d62728", edgecolor="black", label=f"Mandatory f_max ({fmax})"),
@@ -155,11 +155,11 @@ try:
 except Exception as e:
     print(f"Error plotting feature selection: {e}")
 
-# --- Plot 4: Indétermination I et déplacement neutrosophique ---
+# --- Plot 4: indeterminacy I and neutrosophic shift ---
 if df_agg is not None and "I_mean_mean" in df_agg.columns:
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5))
 
-    # Indétermination I
+    # Indeterminacy I
     for reg, grp in df_agg.groupby("regressor"):
         marker = "o" if "CatBoost" in reg else "s"
         color = "#1f77b4" if "CatBoost" in reg else "#ff7f0e"
@@ -172,7 +172,7 @@ if df_agg is not None and "I_mean_mean" in df_agg.columns:
     ax1.set_ylim([0, 1.05])
     ax1.legend(loc="lower right", frameon=True)
 
-    # Déplacement moyen shift
+    # Mean shift
     for reg, grp in df_agg.groupby("regressor"):
         marker = "o" if "CatBoost" in reg else "s"
         color = "#1f77b4" if "CatBoost" in reg else "#ff7f0e"

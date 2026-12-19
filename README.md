@@ -12,7 +12,7 @@ neutrosophic GA fitness, evaluated on 7 datasets (1,960 runs).
 | Campaign results (7 datasets × 14 regressors × 4 rates × 5 seeds) | `results/width_term/` |
 | β sensitivity (no width term) and method figures 1–3 | `results/multi_dataset/` |
 | λ pilot for the width term | `results/width_term_pilot/` |
-| Reports (FR / EN / AR, progress report, GA logic PDF) | `reports/` |
+| Synthesis report (English) | `reports/` |
 | Report figures 4–7 | `results/plots/reports/` |
 
 Settings: β = 1.0, `fitness.width_mode = "winkler"`, λ = 0.2, K = 5 (also in `configs/config_winkler.json`).
@@ -30,14 +30,24 @@ done
 RESULTS_DIR=results/width_term python scripts/experiments/analyze_multi_dataset.py
 ```
 
+H1 variant (decoupled centre + CV shrinkage, pre-registered in `results/h1_pilot/PREREGISTRATION_H1.md`):
+same settings plus `CENTRE_MODE=decoupled_cv`, results in `results/h1_confirm/`.
+
+```bash
+export BETA=1.0 WIDTH_MODE=winkler LAMBDA=0.2 CENTRE_MODE=decoupled_cv
+for d in LifeStyle_noleak Concrete Wine_white Wine_red Abalone California_5k Adult; do
+  python scripts/experiments/run_multi_dataset.py $d all 5 10,30,50,70 results/h1_confirm/res_$d.csv
+done
+RESULTS_DIR=results/h1_confirm python scripts/experiments/h1_criteria.py
+```
+
 Regenerate the reports and figures 4–7 from those results:
 
 ```bash
 PYTHONPATH=src python -m rnis.reports.build_reports_winkler
 ```
 
-`src/rnis/reports/build_word_reports.py` and `generate_avancement_docx.py` are the v1 report builders;
-their figures are hard-coded and outdated.
+`src/rnis/reports/build_word_reports.py` is the v1 report builder; its figures are hard-coded and outdated.
 
 ## 📋 Prerequisites
 
