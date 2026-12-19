@@ -1,6 +1,6 @@
 """
 tests/test_revision_v2.py
-Tests unitaires des méthodes de la révision v2 (D5, D6–D12, D13, D14, D17) sur des données synthétiques.
+Unit tests for the v2 revision methods (D5, D6–D12, D13, D14, D17) on synthetic data.
 """
 import numpy as np
 import pandas as pd
@@ -16,7 +16,7 @@ from rnis.revision.regressors import tuned_regressor, GRIDS
 
 @pytest.fixture(scope="module")
 def split():
-    """Variable positive hétéroscédastique (erreur multiplicative) : fit / val / test."""
+    """Heteroscedastic positive variable (multiplicative error): fit / val / test."""
     rng = np.random.default_rng(42)
     n = 1500
     X = rng.normal(0, 1, (n, 3))
@@ -55,10 +55,10 @@ def test_leakage_extended_product_and_bijection():
     df = pd.DataFrame({"f": f, "rate": rate, "prod": 2 * f * rate, "z": rng.normal(size=n)})
     df["y"] = 5 * f + df.z + rng.normal(0, .3, n)
     _, log = leakage_check(df, "y", "f")
-    assert not log                                  # les règles linéaires ne voient pas le produit
+    assert not log                                  # the linear rules do not see the product
     _, log = leakage_check(df, "y", "f", extended=True)
     assert {l["column"] for l in log} == {"prod"}
-    # bijection catégorielle non ordonnée
+    # unordered categorical bijection
     perm = np.array([3, 0, 5, 1, 4, 2])
     df2 = pd.DataFrame({"f": (cat + 1).astype(float), "code": perm[cat], "z": rng.normal(size=n)})
     df2["y"] = df2.f + df2.z
@@ -77,7 +77,7 @@ def test_mice_pi_shapes_and_order(split):
 
 
 def test_fast_paths_match_iterative_imputer(split):
-    """Chemins rapides (une variable masquée) = IterativeImputer complet : exact pour missForest, en loi pour MICE."""
+    """Fast paths (one masked variable) = full IterativeImputer: exactly for missForest, in distribution for MICE."""
     Xf, xf, _, _, Xt, xt = split
     a = B.missforest(Xf[:300], xf[:300], Xt[:50], seed=42, n_estimators=20, max_iter=2, fast=True)
     b = B.missforest(Xf[:300], xf[:300], Xt[:50], seed=42, n_estimators=20, max_iter=2, fast=False)
@@ -106,7 +106,7 @@ def test_cqr_coverage(split):
 
 # ---------------- D10 ----------------
 def test_eq_group_is_winkler_optimal_on_V(split):
-    """Le quantile 0,90 PONDÉRÉ par |x_hat| minimise le Winkler de x_hat ± h|x_hat| dans chaque groupe de V."""
+    """The 0.90 quantile WEIGHTED by |x_hat| minimises the Winkler score of x_hat ± h|x_hat| in each group of V."""
     Xf, xf, Xv, xv, Xt, xt = split
     from sklearn.linear_model import LinearRegression
     m = LinearRegression().fit(Xf, xf)
@@ -142,7 +142,7 @@ def test_scalar_shrinkage_recovers_bias():
     g = assign_groups(xh, quantile_edges(xh, 5))
     rho, c = B.scalar_shrinkage(xh, xt, g, 5, seed=42)
     assert rho == 1.0 and np.allclose(c, 1.1, atol=0.01)
-    # sans biais : le rétrécissement n'a rien à gagner, rho reste dans la grille
+    # no bias: shrinkage has nothing to gain, rho stays in the grid
     rho0, _ = B.scalar_shrinkage(xh, xh + rng.normal(0, 1, 1000), g, 5, seed=42)
     assert rho0 in (0.0, 0.25, 0.5, 0.75, 1.0)
 
@@ -158,7 +158,7 @@ def test_closed_form_shift_and_lbfgs(split):
     lam = B.ridge_lambda_equiv(xh, xt, 3, eta=0.01)
     assert lam > 0 and np.all(np.abs(B.closed_form_shift(xh, xt, g, 3, lam)) <= np.abs(true_s) + 1e-12)
 
-    # L-BFGS-B sur l'objectif Winkler : I dans [0, 1], pas pire que le point de départ
+    # L-BFGS-B on the Winkler objective: I in [0, 1], no worse than the starting point
     xt2 = xh * np.exp(rng.normal(0, 0.05, 900))
     obj = lambda th: fitness(th, xh, xt2, g, 3, lam=0.2, width_mode="winkler", weights=(0.1, 1.0, 0.1))
     tif0 = np.zeros(9); tif0[1::3] = 0.5
@@ -176,7 +176,7 @@ def test_mechanism_rate(mech, rate):
     m = missing_mask(len(z), rate, rng, mech, z=None if mech == "MCAR" else z)
     assert abs(m.mean() - rate / 100) < 0.015
     if mech != "MCAR":
-        assert z[m].mean() > z[~m].mean()           # pente +2 : les grandes valeurs manquent plus
+        assert z[m].mean() > z[~m].mean()           # slope +2: large values go missing more often
 
 
 def test_mar_driver_excludes_target():
@@ -204,7 +204,7 @@ def test_tuned_ridge_params_in_grid(split):
     assert p["alpha"] in GRIDS["Ridge"]["alpha"]
 
 
-# ---------------- D3 : préparation commune ----------------
+# ---------------- D3: common preparation ----------------
 def test_prepare_encoding_fmax_and_exclusion():
     from rnis.revision.datasets import prepare
     rng = np.random.default_rng(0)
@@ -213,10 +213,10 @@ def test_prepare_encoding_fmax_and_exclusion():
                        "small": rng.choice(list("xyz"), n), "big": rng.choice([f"k{i}" for i in range(30)], n)})
     df["y"] = 3 * df.a + df.b + rng.normal(0, .5, n)
     out, card, _ = prepare(df, "y", name="toy")
-    assert card["f_max"] == "a" and card["excluded"] == "non"
+    assert card["f_max"] == "a" and card["excluded"] == "no"
     assert "big" not in out.columns and {"small_x", "small_y", "small_z"} <= set(out.columns)
     _, card_small, _ = prepare(df.iloc[:300], "y", name="toy_small")
-    assert card_small["excluded"] == "oui" and "n < 500" in card_small["reason"]
+    assert card_small["excluded"] == "yes" and "n < 500" in card_small["reason"]
     df2 = df.copy(); df2.loc[:5, "a"] = np.nan
     _, card_na, _ = prepare(df2, "y", fmax="a", name="toy_na")
-    assert "manquantes natives" in card_na["reason"]
+    assert "native missing values" in card_na["reason"]

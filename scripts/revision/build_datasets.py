@@ -1,6 +1,6 @@
-"""D3–D4 : télécharge CTR23 + les six datasets ajoutés, applique la préparation et la vérification de fuite,
-écrit results/v2/datasets_ctr23.csv, results/v2/datasets_d4.csv, complète leakage_log.csv et met les
-datasets préparés en cache (data/v2/*.parquet)."""
+"""D3–D4: download CTR23 + the six added datasets, apply the preparation and the leakage check,
+write results/v2/datasets_ctr23.csv and results/v2/datasets_d4.csv, extend leakage_log.csv and cache the
+prepared datasets (data/v2/*.parquet)."""
 import sys, warnings
 warnings.filterwarnings("ignore")
 from pathlib import Path

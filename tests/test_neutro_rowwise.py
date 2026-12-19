@@ -1,15 +1,15 @@
 """
 tests/test_neutro_rowwise.py
 ============================
-Tests du protocole de correction neutrosophique ligne par ligne (toute la colonne f_max) :
-1. Longueur chromosome = 3*K + n.
-2. inject_corruption : proportions, NaN sur les manquantes, erreur si les taux depassent 100 %.
-3. Le cout local d'un bloc differe du cout complet d'une constante (meme minimiseur).
-4. Permuter y ne change pas theta (la cible n'entre pas dans la correction).
-5. Changer la vraie valeur des cellules manquantes ne change pas theta (pas de fuite de verite).
-6. Reproductibilite deterministe avec seed = 42.
-7. Sans corruption, les cellules saines sont peu modifiees.
-8. Les erreurs grossieres sont detectees et corrigees.
+Tests for the row-by-row neutrosophic correction protocol (whole f_max column):
+1. Chromosome length = 3*K + n.
+2. inject_corruption: proportions, NaN on the missing cells, error if the rates exceed 100 %.
+3. The local cost of a block differs from the full cost by a constant (same minimiser).
+4. Permuting y does not change theta (the target does not enter the correction).
+5. Changing the true value of the missing cells does not change theta (no ground-truth leakage).
+6. Deterministic reproducibility with seed = 42.
+7. Without corruption, clean cells are barely modified.
+8. Gross errors are detected and corrected.
 """
 
 import copy
@@ -30,7 +30,7 @@ from rnis.core.neutro_rowwise import (
 
 @pytest.fixture
 def synthetic_dataset():
-    """f_max lineaire en X avec un bruit heteroscedastique (ecart-type croissant avec |X2|)."""
+    """f_max linear in X with heteroscedastic noise (standard deviation growing with |X2|)."""
     rng = np.random.default_rng(42)
     n = 1000
     X0 = rng.normal(5, 1, n)
@@ -128,7 +128,7 @@ def test_7_clean_cells_barely_modified(synthetic_dataset):
     cfg = copy.deepcopy(cfg)
     cfg["rowwise"].update({"noise_rate": 0, "gross_rate": 0})
     res = run_level_rowwise(df, cfg, rate=20, regressor_name="Ridge", seed=42)
-    # Remplacer les observees par x_hat donnerait une erreur de l'ordre de rmse_miss_reg
+    # Replacing the observed values by x_hat would give an error of the order of rmse_miss_reg
     assert res["rmse_clean_neutro"] < 0.35 * res["rmse_miss_reg"]
 
 

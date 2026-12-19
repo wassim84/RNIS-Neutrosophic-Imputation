@@ -1,17 +1,17 @@
 """
-Critères H1 pré-déclarés (results/h1_pilot/PREREGISTRATION_H1.md) sur une campagne run_multi_dataset.
+Pre-declared H1 criteria (results/h1_pilot/PREREGISTRATION_H1.md) on a run_multi_dataset campaign.
 
-Unité d'analyse : la cellule (dataset, régresseur, taux), moyenne sur les seeds.
-Gain RMSE (%) = 100 * (rmse_imp_reg - rmse_imp_neutro) / rmse_imp_reg.
+Unit of analysis: the cell (dataset, regressor, rate), averaged over the seeds.
+RMSE gain (%) = 100 * (rmse_imp_reg - rmse_imp_neutro) / rmse_imp_reg.
 
-  (a) gain médian global > 0 ;
-  (b) gain médian > 0 sur >= 5/7 datasets (pré-déclaré) ; 7/7 aussi rapporté ;
-  (c) aucune dégradation significative : Wilcoxon bilatéral apparié par dataset (56 cellules), Holm sur 7,
-      dégradation si p_Holm < 0.05 et gain médian < 0 ;
-  (d) Wilcoxon unilatéral (neutro < regression) sur les 7 moyennes par dataset, + Friedman
-      (regression / scalaire / neutro) sur les 7 datasets.
+  (a) global median gain > 0;
+  (b) median gain > 0 on >= 5/7 datasets (pre-declared); 7/7 also reported;
+  (c) no significant degradation: two-sided paired Wilcoxon per dataset (56 cells), Holm over 7,
+      degradation if p_Holm < 0.05 and median gain < 0;
+  (d) one-sided Wilcoxon (neutro < regression) on the 7 per-dataset means, + Friedman
+      (regression / scalar / neutro) over the 7 datasets.
 
-Usage : RESULTS_DIR=results/h1_confirm [BASELINE_DIR=results/width_term] python scripts/experiments/h1_criteria.py
+Usage: RESULTS_DIR=results/h1_confirm [BASELINE_DIR=results/width_term] python scripts/experiments/h1_criteria.py
 """
 import glob
 import os
@@ -55,17 +55,17 @@ def main():
     C = cells(D)
     out = []
     p = out.append
-    p(f"Campagne : {RESULTS}")
-    p(f"runs valides : {len(D)}  erreurs : {n_err}  datasets : {len(order)}  seeds : {sorted(int(s) for s in D.seed.unique())}")
+    p(f"Campaign: {RESULTS}")
+    p(f"valid runs: {len(D)}  errors: {n_err}  datasets: {len(order)}  seeds: {sorted(int(s) for s in D.seed.unique())}")
     if "shrink_rho" in D:
-        p("rho moyen par dataset : " + str(D.groupby("dataset").shrink_rho.mean().round(2).to_dict())
-          + f"  part rho=0 : {(D.shrink_rho == 0).mean():.3f}")
+        p("mean rho per dataset: " + str(D.groupby("dataset").shrink_rho.mean().round(2).to_dict())
+          + f"  share rho=0: {(D.shrink_rho == 0).mean():.3f}")
     p("")
 
     g = C.gain
     a_ok = g.median() > 0
-    p(f"(a) gain RMSE médian global : {g.median():+.3f} %  (moyen {g.mean():+.3f} %, cellules gagnantes {(g > 0).mean():.3f})"
-      f"  -> {'OUI' if a_ok else 'NON'}")
+    p(f"(a) global median RMSE gain: {g.median():+.3f} %  (mean {g.mean():+.3f} %, winning cells {(g > 0).mean():.3f})"
+      f"  -> {'YES' if a_ok else 'NO'}")
 
     rows = []
     for n in order:
@@ -75,15 +75,15 @@ def main():
     T = pd.DataFrame(rows).set_index("dataset"); T["p_holm"] = holm(T.p)
     n_pos = int((T.gain_med > 0).sum()); N = len(T)
     b_ok = n_pos >= 5
-    p(f"(b) datasets avec gain médian > 0 : {n_pos}/{N}  -> pré-déclaré (>= 5/7) : {'OUI' if b_ok else 'NON'}"
-      f" ; strict 7/7 : {'OUI' if n_pos == N == 7 else 'NON'}")
+    p(f"(b) datasets with median gain > 0: {n_pos}/{N}  -> pre-declared (>= 5/7): {'YES' if b_ok else 'NO'}"
+      f"; strict 7/7: {'YES' if n_pos == N == 7 else 'NO'}")
     degr = T[(T.p_holm < 0.05) & (T.gain_med < 0)]
     c_ok = degr.empty
-    p(f"(c) dégradation significative (Holm < 0.05, gain < 0) : {', '.join(degr.index) if not c_ok else 'aucune'}"
-      f"  -> {'OUI' if c_ok else 'NON'}")
-    p("    par dataset (Wilcoxon bilatéral sur 56 cellules, Holm sur 7) :")
+    p(f"(c) significant degradation (Holm < 0.05, gain < 0): {', '.join(degr.index) if not c_ok else 'none'}"
+      f"  -> {'YES' if c_ok else 'NO'}")
+    p("    per dataset (two-sided Wilcoxon on 56 cells, Holm over 7):")
     for n, r in T.iterrows():
-        p(f"      {n:<17} gain méd {r.gain_med:+7.3f} %  win {r.win:.2f}  p {r.p:.2e}  p_Holm {r.p_holm:.2e}")
+        p(f"      {n:<17} median gain {r.gain_med:+7.3f} %  win {r.win:.2f}  p {r.p:.2e}  p_Holm {r.p_holm:.2e}")
 
     M = D.groupby("dataset")[["rmse_imp_reg", "rmse_imp_scalar", "rmse_imp_neutro"]].mean().loc[order]
     pw = wilcoxon(M.rmse_imp_neutro, M.rmse_imp_reg, alternative="less").pvalue
@@ -91,14 +91,14 @@ def main():
     R = M.rank(axis=1).mean()
     cd = 2.343 * np.sqrt(3 * 4 / (6 * N))
     d_ok = pw < 0.05 and fr.pvalue < 0.05
-    p(f"(d) Wilcoxon unilatéral neutro < regression sur {N} moyennes : p = {pw:.4f}"
-      f" ({int((M.rmse_imp_neutro < M.rmse_imp_reg).sum())}/{N} datasets plus bas)")
-    p(f"    Friedman reg/scalaire/neutro : chi2 = {fr.statistic:.2f}, p = {fr.pvalue:.4f} ;"
-      f" rangs moyens reg {R.rmse_imp_reg:.2f} / scalaire {R.rmse_imp_scalar:.2f} / neutro {R.rmse_imp_neutro:.2f}, CD = {cd:.2f}"
-      f"  -> {'OUI' if d_ok else 'NON'}")
+    p(f"(d) one-sided Wilcoxon neutro < regression on {N} means: p = {pw:.4f}"
+      f" ({int((M.rmse_imp_neutro < M.rmse_imp_reg).sum())}/{N} datasets lower)")
+    p(f"    Friedman reg/scalar/neutro: chi2 = {fr.statistic:.2f}, p = {fr.pvalue:.4f};"
+      f" mean ranks reg {R.rmse_imp_reg:.2f} / scalar {R.rmse_imp_scalar:.2f} / neutro {R.rmse_imp_neutro:.2f}, CD = {cd:.2f}"
+      f"  -> {'YES' if d_ok else 'NO'}")
     p("")
-    verdict = "SOUTENUE" if (a_ok and b_ok and c_ok and d_ok) else ("PARTIELLEMENT SOUTENUE" if (a_ok and c_ok) else "NON SOUTENUE")
-    p(f"H1 (critères pré-déclarés) : {verdict}")
+    verdict = "SUPPORTED" if (a_ok and b_ok and c_ok and d_ok) else ("PARTIALLY SUPPORTED" if (a_ok and c_ok) else "NOT SUPPORTED")
+    p(f"H1 (pre-declared criteria): {verdict}")
 
     if os.path.isdir(BASELINE) and glob.glob(os.path.join(BASELINE, "res_*.csv")):
         B, _ = load(BASELINE)
@@ -106,8 +106,8 @@ def main():
         j = C.join(CB[["rmse_imp_neutro"]], rsuffix="_base", how="inner")
         dv = 100 * (j.rmse_imp_neutro_base - j.rmse_imp_neutro) / j.rmse_imp_neutro_base
         p("")
-        p(f"Référence {BASELINE} (joint v2.3) : gain médian global regression -> neutro = {CB.gain.median():+.3f} %")
-        p("neutro decoupled_cv vs joint, gain médian % par dataset : "
+        p(f"Reference {BASELINE} (joint calibration): global median gain regression -> neutro = {CB.gain.median():+.3f} %")
+        p("neutro decoupled_cv vs joint, median gain % per dataset: "
           + str(dv.groupby(level=0).median().round(3).to_dict()))
 
     txt = "\n".join(out)

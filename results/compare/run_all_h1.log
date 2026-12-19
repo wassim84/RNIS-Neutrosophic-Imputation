@@ -51,7 +51,7 @@ $ C:\Users\QAF\AppData\Local\Python\pythoncore-3.14-64\python.exe -m rnis.pipeli
   [GridSearch OFF] MLP: using default hyperparameters
   [GridSearch OFF] MLP: using default hyperparameters
 [Reg] MLP: Val-RMSE=0.0527, Test-RMSE=0.0454, MAE=0.0365, R2=0.9826
-   -> Best for 10% (sélectionné sur Val-RMSE=0.0032): ExtraTrees
+   -> Best for 10% (selected on Val-RMSE=0.0032): ExtraTrees
   [GridSearch OFF] ExtraTrees: using default hyperparameters
    -> Saved best imputed dataset to G:\Python\RNIS-Neutrosophic-Imputation\results\phase1\missing_10\best_imputed_10.csv
 
@@ -101,7 +101,7 @@ $ C:\Users\QAF\AppData\Local\Python\pythoncore-3.14-64\python.exe -m rnis.pipeli
   [GridSearch OFF] MLP: using default hyperparameters
   [GridSearch OFF] MLP: using default hyperparameters
 [Reg] MLP: Val-RMSE=0.0619, Test-RMSE=0.0527, MAE=0.0420, R2=0.9764
-   -> Best for 20% (sélectionné sur Val-RMSE=0.0031): ExtraTrees
+   -> Best for 20% (selected on Val-RMSE=0.0031): ExtraTrees
   [GridSearch OFF] ExtraTrees: using default hyperparameters
    -> Saved best imputed dataset to G:\Python\RNIS-Neutrosophic-Imputation\results\phase1\missing_20\best_imputed_20.csv
 
@@ -151,7 +151,7 @@ $ C:\Users\QAF\AppData\Local\Python\pythoncore-3.14-64\python.exe -m rnis.pipeli
   [GridSearch OFF] MLP: using default hyperparameters
   [GridSearch OFF] MLP: using default hyperparameters
 [Reg] MLP: Val-RMSE=0.0673, Test-RMSE=0.0601, MAE=0.0479, R2=0.9693
-   -> Best for 30% (sélectionné sur Val-RMSE=0.0034): ExtraTrees
+   -> Best for 30% (selected on Val-RMSE=0.0034): ExtraTrees
   [GridSearch OFF] ExtraTrees: using default hyperparameters
    -> Saved best imputed dataset to G:\Python\RNIS-Neutrosophic-Imputation\results\phase1\missing_30\best_imputed_30.csv
 
@@ -201,7 +201,7 @@ $ C:\Users\QAF\AppData\Local\Python\pythoncore-3.14-64\python.exe -m rnis.pipeli
   [GridSearch OFF] MLP: using default hyperparameters
   [GridSearch OFF] MLP: using default hyperparameters
 [Reg] MLP: Val-RMSE=0.0730, Test-RMSE=0.0637, MAE=0.0507, R2=0.9658
-   -> Best for 40% (sélectionné sur Val-RMSE=0.0037): ExtraTrees
+   -> Best for 40% (selected on Val-RMSE=0.0037): ExtraTrees
   [GridSearch OFF] ExtraTrees: using default hyperparameters
    -> Saved best imputed dataset to G:\Python\RNIS-Neutrosophic-Imputation\results\phase1\missing_40\best_imputed_40.csv
 
@@ -251,7 +251,7 @@ $ C:\Users\QAF\AppData\Local\Python\pythoncore-3.14-64\python.exe -m rnis.pipeli
   [GridSearch OFF] MLP: using default hyperparameters
   [GridSearch OFF] MLP: using default hyperparameters
 [Reg] MLP: Val-RMSE=0.0809, Test-RMSE=0.0739, MAE=0.0589, R2=0.9538
-   -> Best for 50% (sélectionné sur Val-RMSE=0.0038): ExtraTrees
+   -> Best for 50% (selected on Val-RMSE=0.0038): ExtraTrees
   [GridSearch OFF] ExtraTrees: using default hyperparameters
    -> Saved best imputed dataset to G:\Python\RNIS-Neutrosophic-Imputation\results\phase1\missing_50\best_imputed_50.csv
 
@@ -301,7 +301,7 @@ $ C:\Users\QAF\AppData\Local\Python\pythoncore-3.14-64\python.exe -m rnis.pipeli
   [GridSearch OFF] MLP: using default hyperparameters
   [GridSearch OFF] MLP: using default hyperparameters
 [Reg] MLP: Val-RMSE=0.0972, Test-RMSE=0.0873, MAE=0.0693, R2=0.9355
-   -> Best for 60% (sélectionné sur Val-RMSE=0.0044): ExtraTrees
+   -> Best for 60% (selected on Val-RMSE=0.0044): ExtraTrees
   [GridSearch OFF] ExtraTrees: using default hyperparameters
    -> Saved best imputed dataset to G:\Python\RNIS-Neutrosophic-Imputation\results\phase1\missing_60\best_imputed_60.csv
 
@@ -351,7 +351,7 @@ $ C:\Users\QAF\AppData\Local\Python\pythoncore-3.14-64\python.exe -m rnis.pipeli
   [GridSearch OFF] MLP: using default hyperparameters
   [GridSearch OFF] MLP: using default hyperparameters
 [Reg] MLP: Val-RMSE=0.1088, Test-RMSE=0.0981, MAE=0.0780, R2=0.9181
-   -> Best for 70% (sélectionné sur Val-RMSE=0.0050): ExtraTrees
+   -> Best for 70% (selected on Val-RMSE=0.0050): ExtraTrees
   [GridSearch OFF] ExtraTrees: using default hyperparameters
    -> Saved best imputed dataset to G:\Python\RNIS-Neutrosophic-Imputation\results\phase1\missing_70\best_imputed_70.csv
 
@@ -369,14 +369,14 @@ ALTERNATIVE B: Neutrosophic GA across all levels
 ==================================================
 
 $ C:\Users\QAF\AppData\Local\Python\pythoncore-3.14-64\python.exe -m rnis.pipeline.phase2_neutrosophic_ga --phase1_dir G:\Python\RNIS-Neutrosophic-Imputation\results\phase1 --config configs/config_h1.json --original data/Life_Style_Data_numeric.csv
-[Phase 2 GA] Taux de missingness: [10, 20, 30, 40, 50, 60, 70]
-[Phase 2 GA] Regresseurs: ['LinearRegression', 'Ridge', 'Lasso', 'ElasticNet', 'KNN', 'DecisionTree', 'RandomForest', 'ExtraTrees', 'GradientBoosting', 'XGBoost', 'LightGBM', 'CatBoost', 'SVR', 'MLP']
+[Phase 2 GA] Missingness rates: [10, 20, 30, 40, 50, 60, 70]
+[Phase 2 GA] Regressors: ['LinearRegression', 'Ridge', 'Lasso', 'ElasticNet', 'KNN', 'DecisionTree', 'RandomForest', 'ExtraTrees', 'GradientBoosting', 'XGBoost', 'LightGBM', 'CatBoost', 'SVR', 'MLP']
 [Phase 2 GA] Seeds: [42, 43, 44, 45, 46]
 
 ================================================================================
-Etape 6: Analyse de sensibilite a K (k_sensitivity.csv sur 7 taux x 5 seeds)
+Step 6: sensitivity analysis for K (k_sensitivity.csv over 7 rates x 5 seeds)
 ================================================================================
-[K-Sensitivity] Sauvegarde dans results\compare\k_sensitivity.csv (105 lignes)
+[K-Sensitivity] Saved to results\compare\k_sensitivity.csv (105 rows)
 
 ================================================================================
 Processing Missingness Level: 10%
@@ -3087,9 +3087,9 @@ Tables created/verified successfully.
   [GridSearch OFF] MLP: using default hyperparameters
 Tables created/verified successfully.
 
-[Summary] Detailed summary sauvegarde dans results\compare\ga_all_levels_summary.csv
-[Summary] Aggregated summary (mean & std) sauvegarde dans results\compare\ga_all_levels_summary_aggregated.csv
-[Plot] Figure shift & indeterminacy sauvegardee : results\compare\shift_uncertainty_by_group.png
+[Summary] Detailed summary saved to results\compare\ga_all_levels_summary.csv
+[Summary] Aggregated summary (mean & std) saved to results\compare\ga_all_levels_summary_aggregated.csv
+[Plot] Shift & indeterminacy figure saved: results\compare\shift_uncertainty_by_group.png
 
 Phase 2 GA complete!
 
@@ -3219,7 +3219,7 @@ Generating combined grid plot for all regressors...
 [OK] Saved overall grid comparison to: G:\Python\RNIS-Neutrosophic-Imputation\results\plots\per_regressor_grid_comparison.png
 
 ==============================================================================================================
-Régresseur         | Stat RMSE (moy)  | Reg RMSE (moy)   | Neutro RMSE (moy)  | Gain vs Reg (%)
+Regressor          | Stat RMSE (mean) | Reg RMSE (mean)  | Neutro RMSE (mean) | Gain vs Reg (%)
 --------------------------------------------------------------------------------------------------------------
 CatBoost           | 0.3438           | 0.0458           | 0.0428             |          6.88%
 DecisionTree       | 0.3438           | 0.0597           | 0.0593             |          0.45%

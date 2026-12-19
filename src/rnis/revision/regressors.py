@@ -1,6 +1,6 @@
 """
-regressors.py — les six régresseurs de la révision et leurs grilles (directive D13).
-Réglage par GridSearchCV(cv=5, scoring='neg_root_mean_squared_error') sur les lignes fit uniquement.
+regressors.py — the six regressors of the revision and their grids (directive D13).
+Tuned by GridSearchCV(cv=5, scoring='neg_root_mean_squared_error') on the fit rows only.
 """
 from sklearn.model_selection import GridSearchCV, KFold
 from sklearn.linear_model import Ridge
@@ -35,11 +35,11 @@ def make_regressor(name, seed):
         return SVR()
     if name == "MLP":
         return MLPRegressor(max_iter=500, early_stopping=True, random_state=seed)
-    raise ValueError(f"Régresseur inconnu : {name}")
+    raise ValueError(f"Unknown regressor: {name}")
 
 
 def tuned_regressor(name, X_fit, y_fit, seed, cv=5, n_jobs=1):
-    """Renvoie (modèle réajusté sur fit, meilleurs paramètres)."""
+    """Returns (model refitted on fit, best parameters)."""
     gs = GridSearchCV(make_regressor(name, seed), GRIDS[name], cv=KFold(cv, shuffle=True, random_state=seed),
                       scoring="neg_root_mean_squared_error", n_jobs=n_jobs, refit=True)
     gs.fit(X_fit, y_fit)

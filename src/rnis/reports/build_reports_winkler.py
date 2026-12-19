@@ -2,18 +2,17 @@
 """
 build_reports_winkler.py
 ========================
-Regenere tout le dossier reports/ (FR, EN, AR, dossier trilingue, rapport d'avancement)
-a partir de la campagne multi-datasets avec terme de largeur Winkler (results/width_term/).
+Regenerates the English synthesis report in reports/ from the multi-dataset campaign
+with the Winkler width term (results/width_term/).
 
-Contrairement aux anciens generateurs (build_word_reports.py, generate_avancement_docx.py),
-aucun chiffre n'est ecrit en dur : tout est lu dans all_runs.csv, tableA.csv et tableB.csv.
+Unlike the older generator (build_word_reports.py), no number is hard-coded:
+everything is read from all_runs.csv, tableA.csv and tableB.csv.
 
-Usage :
+Usage:
     python -m rnis.reports.build_reports_winkler [--results results/width_term]
 """
 
 import argparse
-import shutil
 import sys
 from datetime import date
 
@@ -44,7 +43,7 @@ COLORS = {"neutro": "#1F4E79", "conf": "#9DB4C8", "confg": "#E07B39", "scalar": 
 
 
 # ─────────────────────────────────────────────
-#  1.  STATISTIQUES (lues dans la campagne)
+#  1.  STATISTICS (read from the campaign)
 # ─────────────────────────────────────────────
 
 def _friedman(D, cols):
@@ -94,7 +93,7 @@ def compute_stats(results_dir):
         tgt_gain=D.assign(g=100 * (D.rmse_target_base - D.rmse_target_neutro) / D.rmse_target_base)
                   .groupby("dataset").g.median().loc[ORDER],
     )
-    # Datasets ou l'intervalle neutrosophique bat significativement le conforme par groupe
+    # Datasets where the neutrosophic interval significantly beats group conformal
     S["wis_sig"] = [n for n in ORDER if B.loc[n, "p_wis_holm"] < 0.05 and B.loc[n, "wis_win_neutro_vs_confg"] > 0.5]
     S["under"] = [n for n in ORDER if B.loc[n, "picp_neutro"] < 0.88]
     S["pt_up"] = [n for n in ORDER if A.loc[n, "p_neutro_holm"] < 0.05 and A.loc[n, "d_neutro_med"] > 0]
@@ -157,17 +156,17 @@ def make_figures(S):
 
 
 # ─────────────────────────────────────────────
-#  3.  TEXTES (FR / EN / AR)
+#  3.  TEXTS (English)
 # ─────────────────────────────────────────────
 
 def num(v, lang, d=2):
     s = f"{v:.{d}f}"
-    return s.replace(".", ",") if lang == "fr" else s
+    return s
 
 
 def pct(v, lang, d=1, sign=True):
     s = f"{v:+.{d}f}" if sign else f"{v:.{d}f}"
-    return (s.replace(".", ",") if lang == "fr" else s) + " %"
+    return s + " %"
 
 
 def pval(p, lang="en"):
@@ -175,11 +174,11 @@ def pval(p, lang="en"):
 
 
 def peq(p, lang):
-    """'p = 0,005' ou 'p < 0,0001'."""
+    """'p = 0.005' or 'p < 0.0001'."""
     return "p " + (pval(p, lang) if p < 1e-4 else "= " + pval(p, lang))
 
 
-AND = {"fr": " et ", "en": " and ", "ar": " و"}
+AND = {"en": " and "}
 
 
 def names(lst, lang="en"):
@@ -190,12 +189,8 @@ def names(lst, lang="en"):
 
 
 MONTHS = {
-    "fr": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre",
-           "novembre", "décembre"],
     "en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
            "November", "December"],
-    "ar": ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر",
-           "ديسمبر"],
 }
 
 
@@ -205,13 +200,13 @@ def today(lang):
 
 
 def text(lang, S):
-    """Tous les textes d'un rapport, calcules a partir des statistiques S."""
+    """All the texts of a report, computed from the statistics S."""
     A, B, fr, fw = S["A"], S["B"], S["f_rmse"], S["f_wis"]
     ls = A.loc["LifeStyle_noleak"]
     lsb = B.loc["LifeStyle_noleak"]
     n_bits_ls = S["info"]["LifeStyle_noleak"]["n_bits"]
     v = dict(
-        n_runs=f"{S['n_runs']:,}".replace(",", " " if lang == "fr" else ","), n_ds=S["n_ds"], n_reg=S["n_reg"],
+        n_runs=f"{S['n_runs']:,}", n_ds=S["n_ds"], n_reg=S["n_reg"],
         rates=", ".join(f"{r} %" for r in S["rates"]), n_seeds=S["n_seeds"], K=S["K"], nK=3 * S["K"],
         beta=num(S["beta"], lang, 1),
         picp=num(S["picp_med"], lang, 3), picp_conf=num(S["picp_conf_med"], lang, 3),
@@ -233,111 +228,6 @@ def text(lang, S):
         under_vals=", ".join(f"{SHORT[n]} {num(B.loc[n, 'picp_neutro'], lang, 3)}" for n in S["under"]),
         tgt_max=pct(S["tgt_gain"].abs().max(), lang, 2, False),
     )
-
-    if lang == "fr":
-        return dict(
-            title="Système d'Imputation Neutrosophique Robuste (RNIS)",
-            subtitle="Rapport de synthèse : GA neutrosophique avec terme de largeur de Winkler — campagne sur "
-                     f"{v['n_ds']} datasets",
-            meta="Projet RNIS • Rapport scientifique",
-            s1="1. Résumé exécutif",
-            summary=(f"Cette version du rapport s'appuie sur la campagne avec terme de largeur de Winkler "
-                     f"(β = {v['beta']}, λ = 0,2) : {v['n_runs']} exécutions, soit {v['n_ds']} datasets × "
-                     f"{v['n_reg']} régresseurs × {len(S['rates'])} taux de valeurs manquantes ({v['rates']}) × "
-                     f"{v['n_seeds']} seeds. Toutes les valeurs ci-dessous sont lues dans results/width_term/."),
-            key=[
-                ("Intervalles :", f"le GA neutrosophique obtient le meilleur score d'intervalle (WIS) : rang moyen "
-                 f"{v['rk_w']} contre {v['rk_wc']} (conforme split) et {v['rk_wg']} (conforme par groupe), test de "
-                 f"Friedman {v['p_w']}. Il bat le conforme par groupe dans {v['wis_win']} des cellules "
-                 f"régresseur × taux, de façon significative (Holm) sur {v['n_wis_sig']} datasets sur {v['n_ds']}."),
-                ("Couverture :", f"PICP médiane {v['picp']} pour une cible de 0,90 (conformes : {v['picp_conf']} et "
-                 f"{v['picp_confg']}). Les intervalles sont plus étroits, au prix d'une légère sous-couverture sur "
-                 f"{v['under_vals']}."),
-                ("Précision ponctuelle :", f"la calibration scalaire c_k reste la meilleure (rang moyen {v['rk_s']}, "
-                 f"contre {v['rk_n']} pour le GA neutrosophique et {v['rk_r']} pour la régression seule). Le GA "
-                 f"améliore significativement le RMSE seulement sur {v['pt_up']} (gain médian {v['ls_gain']}) ; "
-                 f"il le dégrade significativement sur {v['pt_down']}."),
-                ("Cible finale :", f"l'effet sur la prédiction de la cible en aval est négligeable "
-                 f"(|gain médian| ≤ {v['tgt_max']})."),
-            ],
-            callout_t="Message principal",
-            callout=("L'apport du GA neutrosophique est un intervalle d'incertitude plus étroit et mieux noté que les "
-                     "intervalles conformes, pas une baisse générale de l'erreur ponctuelle. Pour le point, la "
-                     "calibration scalaire par groupe est préférable."),
-            s2="2. Traitement : protocole sans fuite de données",
-            steps=[
-                "Split train/test 75/25 avant toute autre opération.",
-                "Masque MCAR sur la variable f_max (la plus corrélée à la cible), appliqué séparément au train et au test.",
-                "Validation V : 20 % des lignes observées du train (vraie valeur connue).",
-                "Sur le reste du train observé : StandardScaler, GA de sélection de features (GA n°1), puis imputeur "
-                "(un des 14 régresseurs).",
-                f"Imputation de V puis découpage en K = {v['K']} groupes par quantiles de la valeur imputée x̂.",
-                "GA neutrosophique (GA n°2) optimisé sur V ; calibration scalaire c_k et intervalles conformes "
-                "calculés sur le même V.",
-                "θ* et bornes de groupes figés, appliqués aux seules lignes manquantes du test, puis comparaison à la "
-                "vraie valeur.",
-            ],
-            s3="3. Les deux algorithmes génétiques",
-            ga_rows=[
-                ["", "GA n°1 : sélection de features", "GA n°2 : neutrosophique"],
-                ["Chromosome", "binaire, 1 bit par feature", f"réel dans [0, 1], 3K = {v['nK']} gènes"],
-                ["Taille", f"nombre de features (Life Style : {v['n_bits_ls']} bits)", f"{v['nK']} (K = {v['K']})"],
-                ["Gène", "1 = feature gardée, 0 = éliminée", "triplet (T, I, F) d'un groupe"],
-                ["Fitness", "RMSE Ridge × (1 + 0,01 · proportion)", "RMSE/σ + λ · WIS/σ + η · moy(T² + F²)"],
-                ["Opérateurs", "tournoi 3, croisement uniforme 0,7, flip-bit 0,02, élitisme 2",
-                 "tournoi 3, croisement uniforme 0,5, mutation gaussienne σ = 0,1, élitisme 1"],
-                ["Population / générations", "30 / 20", "30 / 50"],
-            ],
-            ga_text=(f"Pour une valeur imputée x̂ du groupe k : centre c = x̂ (1 + α T_k − γ F_k), demi-largeur "
-                     f"h = β I_k |x̂|, avec α = γ = 0,1 et β = {v['beta']}. Le terme de Winkler "
-                     "WIS = (hi − lo) + (2/0,1) · (dépassements hors intervalle) pénalise à la fois la largeur et "
-                     "les valeurs non couvertes. Il remplace le terme |PICP − 0,90| de la version précédente, qui "
-                     "donnait des intervalles trop larges dès que β augmentait."),
-            s4="4. Datasets de la campagne",
-            ds_head=["Dataset", "Lignes", "Bits GA n°1", "Cible", "f_max imputée"],
-            s5="5. Précision ponctuelle (RMSE d'imputation)",
-            a_head=["Dataset", "R² régr.", "Meilleur imputeur", "Gain scalaire", "Gain neutro", "% cellules gagnées",
-                    "p Holm"],
-            a_text=(f"Gain = baisse médiane du RMSE par rapport à la régression seule, sur les cellules régresseur × "
-                    f"taux. Friedman sur les {v['n_ds']} datasets : rangs moyens régression {v['rk_r']}, scalaire "
-                    f"{v['rk_s']}, neutro {v['rk_n']} ({v['p_r']}). Sur les {v['nb']} blocs dataset × régresseur : "
-                    f"{v['rkb_r']}, {v['rkb_s']} et {v['rkb_n']}."),
-            s6="6. Qualité des intervalles (PICP, MPIW, WIS)",
-            b_head=["Dataset", "PICP neutro", "PICP conf.", "PICP conf. groupe", "WIS neutro", "WIS conf. groupe",
-                    "% WIS gagnés", "p Holm"],
-            b_text=(f"Friedman sur le WIS : rangs moyens neutro {v['rk_w']}, conforme {v['rk_wc']}, conforme par "
-                    f"groupe {v['rk_wg']} ({v['p_w']}). Sur les {v['nb']} blocs : {v['rkb_w']} pour le neutro "
-                    f"contre {v['rkb_wg']} pour le conforme par groupe ({v['p_wb']}). Le GA bat le conforme "
-                    f"split dans {v['wis_win_conf']} des cellules."),
-            s7="7. Figures",
-            caps=dict(
-                fs="Figure 1 : GA n°1, sélection de features par chromosome binaire.",
-                gn="Figure 2 : GA n°2, chromosome 3K et correction neutrosophique.",
-                pipe="Figure 3 : enchaînement du protocole sans fuite (run_level).",
-                picp="Figure 4 : PICP médiane par dataset, comparée à la cible 0,90.",
-                wis="Figure 5 : rapport de WIS neutro / conforme par groupe (< 1 = mieux), avec le % de cellules gagnées.",
-                rmse="Figure 6 : gain médian de RMSE, calibration scalaire et GA neutrosophique.",
-                rate="Figure 7 : PICP médiane du GA neutrosophique selon le taux de valeurs manquantes.",
-            ),
-            s8="8. Discussion et limites",
-            disc=[
-                ("Life Style :", f"c'est le dataset où le GA apporte le plus : gain médian de RMSE {v['ls_gain']} "
-                 f"(scalaire : {v['ls_scal']}), {v['ls_win']} des cellules gagnées, p Holm {v['ls_p']}, "
-                 f"PICP {v['ls_picp']}. Les colonnes cal_balance et expected_burn, qui fuyaient la cible, sont "
-                 "retirées."),
-                ("Sous-couverture :", f"sur {v['under']}, la couverture reste sous 0,88. Les intervalles conformes "
-                 "gardent une garantie de couverture que le GA n'a pas : il faut le dire clairement."),
-                ("Point vs intervalle :", "déplacer le centre d'un estimateur déjà peu biaisé ne réduit pas l'erreur. "
-                 "Le GA ne doit pas être présenté comme une méthode d'amélioration du RMSE en général."),
-                ("Reproductibilité :", f"{v['n_seeds']} seeds par configuration, tests de Wilcoxon appariés avec "
-                 "correction de Holm et tests de Friedman ; scripts dans scripts/experiments/."),
-            ],
-            s9="9. Conclusion",
-            concl=("Avec le terme de Winkler, le GA neutrosophique produit des intervalles d'incertitude plus étroits "
-                   "et mieux notés que les références conformes, avec une couverture proche de la cible sur la "
-                   "majorité des datasets. L'article doit mettre en avant cet apport d'incertitude, signaler la "
-                   "sous-couverture résiduelle, et laisser à la calibration scalaire le rôle de correction ponctuelle."),
-        )
 
     if lang == "en":
         return dict(
@@ -439,103 +329,11 @@ def text(lang, S):
                    "correction to scalar calibration."),
         )
 
-    # Arabe
-    return dict(
-        title="نظام الاستكمال النيوتروسوفيكي المتين (RNIS)",
-        subtitle=f"تقرير تركيبي: الخوارزمية الجينية النيوتروسوفيكية مع حدّ عرض وينكلر — حملة على {v['n_ds']} مجموعات بيانات",
-        meta="مشروع RNIS • تقرير علمي",
-        s1="1. الملخص التنفيذي",
-        summary=(f"تعتمد هذه النسخة على الحملة التجريبية مع حدّ عرض وينكلر (β = {v['beta']}، λ = 0.2): "
-                 f"{v['n_runs']} تشغيلاً، أي {v['n_ds']} مجموعات بيانات × {v['n_reg']} نموذج انحدار × "
-                 f"{len(S['rates'])} نسب فقد ({v['rates']}) × {v['n_seeds']} بذور عشوائية. "
-                 "جميع القيم أدناه مقروءة من results/width_term/."),
-        key=[
-            ("المجالات:", f"تحقق الخوارزمية النيوتروسوفيكية أفضل درجة مجال (WIS): متوسط الرتبة {v['rk_w']} مقابل "
-             f"{v['rk_wc']} (المطابق البسيط) و{v['rk_wg']} (المطابق حسب المجموعات)، اختبار فريدمان {v['p_w']}. "
-             f"وتتفوق على المطابق حسب المجموعات في {v['wis_win']} من خلايا النموذج × النسبة، بدلالة إحصائية "
-             f"(هولم) على {v['n_wis_sig']} من {v['n_ds']} مجموعات."),
-            ("التغطية:", f"الوسيط PICP = {v['picp']} لهدف 0.90 (المطابق: {v['picp_conf']} و{v['picp_confg']}). "
-             f"المجالات أضيق، مقابل نقص طفيف في التغطية على {v['under_vals']}."),
-            ("الدقة النقطية:", f"تبقى المعايرة القياسية c_k الأفضل (متوسط الرتبة {v['rk_s']} مقابل {v['rk_n']} "
-             f"للخوارزمية و{v['rk_r']} للانحدار وحده). لا تخفض الخوارزمية RMSE بدلالة إلا على {v['pt_up']} "
-             f"(ربح وسيط {v['ls_gain']})، وترفعه بدلالة على {v['pt_down']}."),
-            ("الهدف النهائي:", f"الأثر على التنبؤ بالهدف النهائي مهمل (|الربح الوسيط| ≤ {v['tgt_max']})."),
-        ],
-        callout_t="الرسالة الرئيسية",
-        callout=("إسهام الخوارزمية النيوتروسوفيكية هو مجال لايقين أضيق وأفضل تقييماً من المجالات المطابقة، وليس "
-                 "خفضاً عاماً للخطأ النقطي. أما للتقدير النقطي فالمعايرة القياسية حسب المجموعات أفضل."),
-        s2="2. المعالجة: بروتوكول بلا تسرّب للبيانات",
-        steps=[
-            "تقسيم تدريب/اختبار 75/25 قبل أي عملية أخرى.",
-            "قناع فقد عشوائي (MCAR) على المتغير f_max الأكثر ارتباطاً بالهدف، يُطبَّق منفصلاً على التدريب والاختبار.",
-            "مجموعة تحقق V: ‏20% من صفوف التدريب المرصودة (القيمة الحقيقية معروفة).",
-            "على باقي التدريب المرصود: StandardScaler، ثم خوارزمية اختيار الميزات (GA 1)، ثم نموذج الاستكمال "
-            "(أحد النماذج الأربعة عشر).",
-            f"استكمال V ثم تقسيمها إلى K = {v['K']} مجموعات حسب مئينات القيمة المستكملة x̂.",
-            "تحسين الخوارزمية النيوتروسوفيكية (GA 2) على V، وحساب المعايرة القياسية c_k والمجالات المطابقة على "
-            "نفس V.",
-            "تجميد θ* وحدود المجموعات، وتطبيقها على صفوف الاختبار المفقودة فقط، ثم المقارنة بالقيمة الحقيقية.",
-        ],
-        s3="3. الخوارزميتان الجينيتان",
-        ga_rows=[
-            ["", "GA 1: اختيار الميزات", "GA 2: النيوتروسوفيكية"],
-            ["الكروموسوم", "ثنائي، بت لكل ميزة", f"حقيقي في [0, 1]، ‏3K = {v['nK']} جيناً"],
-            ["الطول", f"عدد الميزات (Life Style: ‏{v['n_bits_ls']} بت)", f"{v['nK']} (K = {v['K']})"],
-            ["الجين", "1 = ميزة محتفظ بها، 0 = مستبعدة", "ثلاثية (T, I, F) لمجموعة"],
-            ["دالة اللياقة", "RMSE Ridge × (1 + 0.01 · النسبة)", "RMSE/σ + λ · WIS/σ + η · mean(T² + F²)"],
-            ["العوامل", "مسابقة 3، تهجين منتظم 0.7، قلب البت 0.02، نخبوية 2",
-             "مسابقة 3، تهجين منتظم 0.5، طفرة غاوسية σ = 0.1، نخبوية 1"],
-            ["الحجم / الأجيال", "30 / 20", "30 / 50"],
-        ],
-        ga_text=(f"لقيمة مستكملة x̂ في المجموعة k: المركز c = x̂ (1 + α T_k − γ F_k)، ونصف العرض h = β I_k |x̂|، "
-                 f"مع α = γ = 0.1 وβ = {v['beta']}. حدّ وينكلر WIS = (hi − lo) + (2/0.1) · (التجاوزات خارج المجال) "
-                 "يعاقب العرض والقيم غير المغطاة معاً، ويحل محل الحد |PICP − 0.90| في النسخة السابقة الذي كان "
-                 "يعطي مجالات واسعة جداً عند رفع β."),
-        s4="4. مجموعات البيانات",
-        ds_head=["المجموعة", "الصفوف", "بتات GA 1", "الهدف", "f_max المستكمل"],
-        s5="5. الدقة النقطية (RMSE الاستكمال)",
-        a_head=["المجموعة", "R² الانحدار", "أفضل نموذج", "ربح قياسي", "ربح نيوترو", "% خلايا رابحة", "p هولم"],
-        a_text=(f"الربح = الانخفاض الوسيط لـ RMSE مقارنة بالانحدار وحده على خلايا النموذج × النسبة. فريدمان على "
-                f"{v['n_ds']} مجموعات: متوسط الرتب انحدار {v['rk_r']}، قياسي {v['rk_s']}، نيوترو {v['rk_n']} "
-                f"({v['p_r']}). على {v['nb']} كتلة مجموعة × نموذج: {v['rkb_r']} و{v['rkb_s']} و{v['rkb_n']}."),
-        s6="6. جودة المجالات (PICP، MPIW، WIS)",
-        b_head=["المجموعة", "PICP نيوترو", "PICP مطابق", "PICP مطابق/مجموعة", "WIS نيوترو", "WIS مطابق/مجموعة",
-                "% WIS رابحة", "p هولم"],
-        b_text=(f"فريدمان على WIS: متوسط الرتب نيوترو {v['rk_w']}، مطابق {v['rk_wc']}، مطابق حسب المجموعات "
-                f"{v['rk_wg']} ({v['p_w']}). على {v['nb']} كتلة: {v['rkb_w']} للنيوترو مقابل {v['rkb_wg']} "
-                f"للمطابق حسب المجموعات ({v['p_wb']}). تتفوق الخوارزمية على المطابق البسيط في "
-                f"{v['wis_win_conf']} من الخلايا."),
-        s7="7. الأشكال",
-        caps=dict(
-            fs="الشكل 1: ‏GA 1، اختيار الميزات بكروموسوم ثنائي.",
-            gn="الشكل 2: ‏GA 2، كروموسوم 3K والتصحيح النيوتروسوفيكي.",
-            pipe="الشكل 3: تسلسل البروتوكول بلا تسرّب (run_level).",
-            picp="الشكل 4: الوسيط PICP لكل مجموعة مقارنة بالهدف 0.90.",
-            wis="الشكل 5: نسبة WIS نيوترو / مطابق حسب المجموعات (< 1 = أفضل) مع نسبة الخلايا الرابحة.",
-            rmse="الشكل 6: الربح الوسيط في RMSE للمعايرة القياسية وللخوارزمية النيوتروسوفيكية.",
-            rate="الشكل 7: الوسيط PICP للخوارزمية النيوتروسوفيكية حسب نسبة الفقد.",
-        ),
-        s8="8. النقاش والحدود",
-        disc=[
-            ("Life Style:", f"هي المجموعة الأكثر استفادة: ربح وسيط في RMSE ‏{v['ls_gain']} (القياسي: {v['ls_scal']})، "
-             f"{v['ls_win']} من الخلايا رابحة، p هولم {v['ls_p']}، PICP ‏{v['ls_picp']}. تم حذف العمودين "
-             "cal_balance وexpected_burn لأنهما يسرّبان الهدف."),
-            ("نقص التغطية:", f"على {v['under']} تبقى التغطية دون 0.88. تحتفظ المجالات المطابقة بضمان تغطية لا تملكه "
-             "الخوارزمية، ويجب ذكر ذلك بوضوح."),
-            ("النقطة مقابل المجال:", "إزاحة مركز مقدّر قليل التحيز أصلاً لا تخفض الخطأ، فلا ينبغي تقديم الخوارزمية "
-             "كطريقة عامة لتحسين RMSE."),
-            ("قابلية التكرار:", f"{v['n_seeds']} بذور لكل إعداد، اختبارات ويلكوكسون المزدوجة مع تصحيح هولم واختبارات "
-             "فريدمان؛ السكربتات في scripts/experiments/."),
-        ],
-        s9="9. الخلاصة",
-        concl=("مع حدّ وينكلر، تنتج الخوارزمية النيوتروسوفيكية مجالات لايقين أضيق وأفضل تقييماً من المراجع المطابقة، "
-               "بتغطية قريبة من الهدف على أغلب المجموعات. ينبغي أن يُبرز المقال هذا الإسهام في قياس اللايقين، وأن "
-               "يذكر نقص التغطية المتبقي، وأن يترك التصحيح النقطي للمعايرة القياسية."),
-    )
+    raise ValueError(f"Only English reports are generated (got lang={lang!r})")
 
 
 # ─────────────────────────────────────────────
-#  4.  CONSTRUCTION DES DOCUMENTS
+#  4.  DOCUMENT BUILDING
 # ─────────────────────────────────────────────
 
 def add_table(doc, rows, rtl=False, widths=None):
@@ -556,7 +354,7 @@ def add_table(doc, rows, rtl=False, widths=None):
 
 
 def add_header_l(doc, title, subtitle, meta, date_text, rtl=False):
-    """add_header avec une ligne de meta traduite (l'original l'ecrit toujours en anglais)."""
+    """add_header with a custom meta line (the original always writes it in English)."""
     add_header(doc, title, subtitle, date_text=date_text, is_rtl=rtl)
     doc.paragraphs[-2].runs[0].text = f"{meta} • {date_text}"
 
@@ -623,40 +421,6 @@ def build_content(doc, lang, S, figs):
     add_body_p(doc, T["concl"], is_rtl=rtl)
 
 
-def build_avancement(doc, S, figs):
-    """Rapport d'avancement (FR) : travaux realises depuis la v1, puis la synthese complete."""
-    add_header_l(doc, "Rapport d'avancement — Projet RNIS",
-                 "Passage à la v2.3 : protocole sans fuite, références conformes et terme de largeur de Winkler",
-                 "Projet RNIS • Rapport d'avancement", today("fr"))
-    add_section_title(doc, "Travaux réalisés depuis la version précédente")
-    for pre, t in [
-        ("Configuration sans fuite (Life Style) :", "retrait des colonnes cal_balance et expected_burn, dérivées de la "
-         "cible ; pondérations α, β, γ désormais lues dans config.json."),
-        ("Références d'intervalle :", "ajout d'intervalles conformes split et conformes par groupe, calibrés sur le même "
-         "ensemble V que le GA, pour une comparaison équitable."),
-        ("Extension multi-datasets :", f"{S['n_ds']} datasets (dont Adult) et une étude de sensibilité à β "
-         "(0,1 ; 0,25 ; 0,5 ; 1,0). Avec β = 0,1, la couverture s'effondre sur plusieurs datasets ; avec β = 1,0 sans "
-         "terme de largeur, les intervalles deviennent trop larges."),
-        ("Terme de largeur de Winkler :", "la fitness du GA n°2 remplace |PICP − 0,90| par le score de Winkler "
-         "normalisé, qui pénalise largeur et non-couverture."),
-        ("Campagne complète :", f"{S['n_runs']:,} exécutions".replace(",", " ") + f" ({S['n_ds']} datasets × {S['n_reg']} régresseurs × "
-         f"{len(S['rates'])} taux × {S['n_seeds']} seeds), analysées avec Wilcoxon/Holm et Friedman."),
-        ("Figures :", "figures 1 à 3 redessinées à partir du code réellement exécuté (GA-FS, ga_fit, run_level)."),
-    ]:
-        add_bullet(doc, t, bold_prefix=pre)
-    add_section_title(doc, "Points ouverts et prochaines étapes")
-    for t in [
-        f"Sous-couverture sur {names(S['under'], 'fr')} : tester un β adaptatif par dataset, ou une étape conforme finale "
-        "appliquée à l'intervalle neutrosophique.",
-        "Recentrer l'article sur l'apport en incertitude (WIS) plutôt que sur le RMSE ponctuel.",
-        "Ajouter le temps de calcul à la discussion : Life Style avec MLP domine le coût total de la campagne.",
-        "Mettre à jour la Phase 1 et les figures de results/plots/ avec la configuration v2.3 avant soumission.",
-    ]:
-        add_bullet(doc, t)
-    doc.add_page_break()
-    build_content(doc, "fr", S, figs)
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--results", default=str(RESULTS_DIR / "width_term"))
@@ -668,34 +432,12 @@ def main():
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     out = {}
 
-    for lang, name in [("fr", "RNIS_Rapport_Synthese_FR.docx"), ("en", "RNIS_Synthesis_Report_EN.docx"),
-                       ("ar", "RNIS_Synthesis_Report_AR.docx")]:
-        doc = docx.Document()
-        build_content(doc, lang, S, figs)
-        out[lang] = REPORTS_DIR / name
-        doc.save(out[lang])
-
     doc = docx.Document()
-    add_header(doc, "Robust Neutrosophic Imputation System (RNIS)",
-               "Global Multilingual Report • Dossier trilingue (Français, English, العربية)",
-               date_text=f"{today('en')} / {today('fr')}")
-    add_callout(doc, "Ce dossier réunit les trois versions complètes (Français, English, العربية) du rapport de "
-                     "synthèse, toutes générées à partir de la campagne avec terme de largeur de Winkler "
-                     "(results/width_term/).", title="DOSSIER TRILINGUE • TRILINGUAL DOSSIER")
-    for lang in ("fr", "en", "ar"):
-        doc.add_page_break()
-        build_content(doc, lang, S, figs)
-    out["multi"] = REPORTS_DIR / "RNIS_Global_Synthesis_Multilingual_Report.docx"
-    doc.save(out["multi"])
+    build_content(doc, "en", S, figs)
+    out["en"] = REPORTS_DIR / "RNIS_Synthesis_Report_EN.docx"
+    doc.save(out["en"])
 
-    doc = docx.Document()
-    build_avancement(doc, S, figs)
-    out["av"] = REPORTS_DIR / "RNIS_Rapport_Avancement_Final.docx"
-    doc.save(out["av"])
-    for alias in ("RNIS_Rapport_Avancement_Complet.docx", "RNIS_Rapport_Avancement.docx"):
-        shutil.copyfile(out["av"], REPORTS_DIR / alias)
-
-    print(f"Source : {results_dir}  ({S['n_runs']} runs)")
+    print(f"Source: {results_dir}  ({S['n_runs']} runs)")
     for p in list(out.values()) + list(figs.values()):
         print("  ->", p)
 

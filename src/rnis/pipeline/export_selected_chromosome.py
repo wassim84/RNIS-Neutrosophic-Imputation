@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
 export_selected_chromosome.py
-Exécute la sélection de features par algorithme génétique (GA-FS)
-et exporte le chromosome retenu dans phase1_results/selected_chromosome.txt
-avec traçage de la convergence.
+Runs feature selection by genetic algorithm (GA-FS)
+and exports the selected chromosome to phase1_results/selected_chromosome.txt,
+with a convergence plot.
 """
 
 from rnis.paths import CONFIG_PATH, PHASE1_DIR, PLOTS_DIR
@@ -81,36 +81,36 @@ def main():
 
     content = [
         "=" * 80,
-        "EXPERT SELECTION DE FEATURES PAR ALGORITHME GENETIQUE (GA-FS)",
+        "FEATURE SELECTION BY GENETIC ALGORITHM (GA-FS)",
         "=" * 80,
         f"Dataset Path              : {dataset_path}",
         f"Target Main (y)           : {target}",
-        f"Feature Max Corr (f_max)  : {fmax} (Forcée à 1)",
-        f"Longueur Chromosome Total : {n_total} bits",
-        "Seed Aléatoire            : 42",
+        f"Feature Max Corr (f_max)  : {fmax} (forced to 1)",
+        f"Total chromosome length   : {n_total} bits",
+        "Random seed               : 42",
         "=" * 80 + "\n",
-        f"1. CHROMOSOME BINAIRE FINAL ({n_total} bits) :",
+        f"1. FINAL BINARY CHROMOSOME ({n_total} bits):",
         "-" * 80,
         str(best_chrom.tolist()),
         "",
-        f"Nombre de 1 (Features Sélectionnées) : {n_sel}",
-        f"Nombre de 0 (Features Éliminées)     : {n_elim}",
-        f"Taux de Réduction du Dataset        : {reduc_pct:.2f} %\n",
-        f"2. DETAILS DES FEATURES RETENUES ({n_sel}) :",
+        f"Number of 1s (selected features)    : {n_sel}",
+        f"Number of 0s (removed features)     : {n_elim}",
+        f"Dataset reduction rate              : {reduc_pct:.2f} %\n",
+        f"2. DETAILS OF THE SELECTED FEATURES ({n_sel}):",
         "-" * 80,
-        f"Index | {'Nom de la Feature':<25} | Rôle / Statut",
+        f"Index | {'Feature name':<25} | Role / status",
         "-" * 80,
     ]
     for idx in selected_indices:
         name = columns[idx]
-        role = "Mandatory (f_max - Corrélation Max)" if idx == mandatory_idx else "Sélectionnée par AG"
+        role = "Mandatory (f_max - max correlation)" if idx == mandatory_idx else "Selected by the GA"
         content.append(f"{idx:5d} | {name:<25} | {role}")
     content.extend([
         "-" * 80 + "\n",
-        "3. PERFORMANCES APRES VALIDATION FINALE (RandomForest + KFold-5) :",
+        "3. PERFORMANCE AFTER FINAL VALIDATION (RandomForest + KFold-5):",
         "-" * 80,
         f"RMSE CV : {val_rmse:.4f}",
-        f"R² CV   : {val_r2:.4f} ({val_r2 * 100:.1f}% de variance expliquée)",
+        f"R² CV   : {val_r2:.4f} ({val_r2 * 100:.1f}% of variance explained)",
         "=" * 80,
     ])
 

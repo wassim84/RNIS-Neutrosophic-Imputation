@@ -1,16 +1,16 @@
 """
 ga_feature_selection.py
 =======================
-Sélection de features par Algorithme Génétique (Wrapper Method).
+Feature selection by Genetic Algorithm (wrapper method).
 
-Caractéristiques :
-  - Chromosome binaire (1 gène = 1 feature), longueur libre
-  - Fitness proxy rapide (Ridge + 1 split train/val) pendant les générations
-  - Validation finale séparée (RandomForest + KFold-5) sur le meilleur chromosome
-  - Élitisme (top-2 conservés), sélection par tournoi (k=3)
-  - Croisement uniforme (Pc=0.7), mutation flip-bit (Pm=0.02/gène)
-  - Parallélisation joblib + cache numpy.tobytes()
-  - Vectorisation numpy maximale
+Features:
+  - Binary chromosome (1 gene = 1 feature), free length
+  - Fast proxy fitness (Ridge + 1 train/val split) during the generations
+  - Separate final validation (RandomForest + KFold-5) on the best chromosome
+  - Elitism (top-2 kept), tournament selection (k=3)
+  - Uniform crossover (Pc=0.7), flip-bit mutation (Pm=0.02/gene)
+  - joblib parallelisation + numpy.tobytes() cache
+  - Maximal numpy vectorisation
 """
 
 import time
@@ -23,13 +23,13 @@ from sklearn.metrics import mean_squared_error
 
 
 # ─────────────────────────────────────────────
-#  1.  FITNESS PROXY (rapide — 1 seul split)
+#  1.  PROXY FITNESS (fast — single split)
 # ─────────────────────────────────────────────
 
 def _proxy_fitness(chromosome, X, y, alpha_penalty, random_state):
     """
-    Évalue un chromosome avec Ridge + un seul split train/val.
-    Retourne  RMSE_val * (1 + alpha * proportion_features)
+    Evaluate a chromosome with Ridge + a single train/val split.
+    Returns  RMSE_val * (1 + alpha * proportion_features)
     """
     selected = np.where(chromosome == 1)[0]
     if len(selected) == 0:
@@ -53,15 +53,15 @@ def _proxy_fitness(chromosome, X, y, alpha_penalty, random_state):
 
 
 # ─────────────────────────────────────────────
-#  2.  ÉVALUATION DE POPULATION (parallèle + cache)
+#  2.  POPULATION EVALUATION (parallel + cache)
 # ─────────────────────────────────────────────
 
 def _evaluate_population(population, X, y, alpha_penalty, random_state, cache):
     """
-    Évalue tous les chromosomes en parallèle avec cache.
+    Evaluate all chromosomes in parallel with a cache.
     """
     fitnesses = np.full(len(population), np.inf)
-    to_compute = []      # indices sans cache
+    to_compute = []      # indices not in the cache
 
     for i, ind in enumerate(population):
         key = ind.tobytes()
@@ -85,18 +85,18 @@ def _evaluate_population(population, X, y, alpha_penalty, random_state, cache):
 
 
 # ─────────────────────────────────────────────
-#  3.  OPÉRATEURS GÉNÉTIQUES
+#  3.  GENETIC OPERATORS
 # ─────────────────────────────────────────────
 
 def _tournament_selection(population, fitnesses, k=3, rng=None):
-    """Sélection par tournoi (k individus tirés, le meilleur gagne)."""
+    """Tournament selection (k individuals drawn, the best wins)."""
     idx = rng.choice(len(population), size=k, replace=False)
     best = idx[np.argmin(fitnesses[idx])]
     return population[best].copy()
 
 
 def _uniform_crossover(p1, p2, cx_pb, rng):
-    """Croisement uniforme : chaque gène choisi aléatoirement depuis p1 ou p2."""
+    """Uniform crossover: each gene taken at random from p1 or p2."""
     if rng.random() < cx_pb:
         mask = rng.integers(0, 2, size=len(p1)).astype(bool)
         child = np.where(mask, p1, p2)
@@ -106,7 +106,7 @@ def _uniform_crossover(p1, p2, cx_pb, rng):
 
 
 def _flip_mutation(individual, mut_pb, mandatory_idx, rng):
-    """Mutation flip-bit vectorisée (Pm par gène)."""
+    """Vectorised flip-bit mutation (Pm per gene)."""
     flip_mask = rng.random(size=len(individual)) < mut_pb
     individual = individual ^ flip_mask.astype(int)
     if mandatory_idx is not None:
@@ -117,7 +117,7 @@ def _flip_mutation(individual, mut_pb, mandatory_idx, rng):
 
 
 # ─────────────────────────────────────────────
-#  4.  ALGORITHME PRINCIPAL
+#  4.  MAIN ALGORITHM
 # ─────────────────────────────────────────────
 
 def run_ga_feature_selection(
@@ -135,18 +135,18 @@ def run_ga_feature_selection(
     verbose=True,
 ):
     """
-    Sélection de features par AG.
+    Feature selection by GA.
 
-    Paramètres
+    Parameters
     ----------
     X               : np.ndarray  shape (n_samples, n_features)
     y               : np.ndarray  shape (n_samples,)
-    mandatory_idx   : int ou None — index de la feature TOUJOURS sélectionnée
-    alpha_penalty   : float       — pénalité de parcimonie
+    mandatory_idx   : int or None — index of the feature that is ALWAYS selected
+    alpha_penalty   : float       — parsimony penalty
 
-    Retourne
+    Returns
     --------
-    best_chromosome : np.ndarray  binaire, longueur n_features
+    best_chromosome : np.ndarray  binary, length n_features
     history         : list[dict]  {'gen', 'best_fitness', 'n_features', 'time_s'}
     """
     rng = np.random.default_rng(random_state)
@@ -154,11 +154,11 @@ def run_ga_feature_selection(
     cache = {}
     history = []
 
-    # ── Initialisation libre (chaque gène indépendant ~ Bernoulli(0.5)) ──
+    # ── Free initialisation (each gene independent ~ Bernoulli(0.5)) ──
     population = [
         rng.integers(0, 2, size=n_features) for _ in range(population_size)
     ]
-    # Forcer mandatory feature + éviter chromosomes vides
+    # Force the mandatory feature + avoid empty chromosomes
     for ind in population:
         if mandatory_idx is not None:
             ind[mandatory_idx] = 1
@@ -177,11 +177,11 @@ def run_ga_feature_selection(
     for gen in range(generations):
         t0 = time.time()
 
-        # ── Élitisme : top-2 survivent intacts ──
+        # ── Elitism: the top-2 survive unchanged ──
         elite_idx = np.argsort(fitnesses)[:elite_size]
         new_pop = [population[i].copy() for i in elite_idx]
 
-        # ── Remplissage du reste ──
+        # ── Fill the rest ──
         while len(new_pop) < population_size:
             p1 = _tournament_selection(population, fitnesses, tournament_k, rng)
             p2 = _tournament_selection(population, fitnesses, tournament_k, rng)
@@ -219,19 +219,19 @@ def run_ga_feature_selection(
 
 
 # ─────────────────────────────────────────────
-#  5.  VALIDATION FINALE (RandomForest + KFold-5)
+#  5.  FINAL VALIDATION (RandomForest + KFold-5)
 # ─────────────────────────────────────────────
 
 def final_validation(best_chromosome, X, y, random_state=42, cv=5):
     """
-    Réévalue le meilleur chromosome avec RandomForest + KFold-5.
-    N'est appelée qu'UNE SEULE FOIS après la convergence du GA.
+    Re-evaluate the best chromosome with RandomForest + KFold-5.
+    Called only ONCE, after the GA has converged.
 
-    Retourne
+    Returns
     --------
-    selected_indices : np.ndarray — indices des features retenues
-    rmse_cv          : float      — RMSE moyen (cross-validation)
-    r2_cv            : float      — R² moyen (cross-validation)
+    selected_indices : np.ndarray — indices of the selected features
+    rmse_cv          : float      — mean RMSE (cross-validation)
+    r2_cv            : float      — mean R² (cross-validation)
     """
     selected = np.where(best_chromosome == 1)[0]
     X_sel = X[:, selected]
@@ -250,7 +250,7 @@ def final_validation(best_chromosome, X, y, random_state=42, cv=5):
 
 
 # ─────────────────────────────────────────────
-#  6.  INTERFACE HAUT NIVEAU (intégration pipeline)
+#  6.  HIGH-LEVEL INTERFACE (pipeline integration)
 # ─────────────────────────────────────────────
 
 def ga_select(
@@ -266,15 +266,15 @@ def ga_select(
     verbose=True,
 ):
     """
-    Interface principale utilisable dans un pipeline.
+    Main interface for use in a pipeline.
 
-    Retourne
+    Returns
     --------
-    X_reduced        : np.ndarray — X réduit aux features sélectionnées
-    selected_indices : np.ndarray — indices des features retenues
-    history          : list[dict] — historique de convergence
-    val_rmse         : float      — RMSE final (RF+KFold-5)
-    val_r2           : float      — R² final   (RF+KFold-5)
+    X_reduced        : np.ndarray — X reduced to the selected features
+    selected_indices : np.ndarray — indices of the selected features
+    history          : list[dict] — convergence history
+    val_rmse         : float      — final RMSE (RF+KFold-5)
+    val_r2           : float      — final R²   (RF+KFold-5)
     """
     best_chromosome, history = run_ga_feature_selection(
         X, y,
@@ -295,8 +295,8 @@ def ga_select(
     X_reduced = X[:, selected_indices]
 
     if verbose:
-        print(f"\n  [GA-FS] === Résultat final ===")
-        print(f"  Features sélectionnées : {len(selected_indices)} / {X.shape[1]}")
+        print(f"\n  [GA-FS] === Final result ===")
+        print(f"  Selected features: {len(selected_indices)} / {X.shape[1]}")
         print(f"  Indices                : {selected_indices.tolist()}")
         print(f"  RMSE (RF+KFold-5)      : {val_rmse:.4f}")
         print(f"  R²   (RF+KFold-5)      : {val_r2:.4f}")
@@ -305,7 +305,7 @@ def ga_select(
 
 
 # ─────────────────────────────────────────────
-#  7.  TEST AUTONOME (make_regression)
+#  7.  STANDALONE TEST (make_regression)
 # ─────────────────────────────────────────────
 
 if __name__ == "__main__":
@@ -323,7 +323,7 @@ if __name__ == "__main__":
         noise=30, random_state=42, coef=True
     )
     true_idx = np.argsort(np.abs(true_features))[-10:]
-    print(f"\n  Features vraiment informatives (sklearn) : {sorted(true_idx.tolist())}")
+    print(f"\n  Truly informative features (sklearn): {sorted(true_idx.tolist())}")
 
     X_reduced, selected, history, rmse, r2 = ga_select(
         X_test, y_test,
@@ -334,11 +334,11 @@ if __name__ == "__main__":
         verbose=True,
     )
 
-    print(f"\n  Features sélectionnées par GA           : {sorted(selected.tolist())}")
+    print(f"\n  Features selected by the GA             : {sorted(selected.tolist())}")
     overlap = len(set(selected.tolist()) & set(true_idx.tolist()))
-    print(f"  Overlap avec les vraies features        : {overlap}/10")
+    print(f"  Overlap with the true features          : {overlap}/10")
 
-    # Courbe de convergence
+    # Convergence curve
     gens  = [h["gen"] for h in history]
     fits  = [h["best_fitness"] for h in history]
     nfeat = [h["n_features"] for h in history]
@@ -359,5 +359,5 @@ if __name__ == "__main__":
     PLOTS_DIR.mkdir(parents=True, exist_ok=True)
     out_png = PLOTS_DIR / "ga_fs_convergence_test.png"
     plt.savefig(out_png, dpi=120)
-    print(f"\n  Courbe de convergence sauvegardée : {out_png}")
+    print(f"\n  Convergence curve saved: {out_png}")
     print("=" * 60)

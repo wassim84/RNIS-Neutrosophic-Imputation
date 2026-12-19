@@ -1,28 +1,28 @@
 """
-leakage.py — vérification automatique de fuite (directive D5).
+leakage.py — automatic leakage check (directive D5).
 
-Deux règles, appliquées avant la séparation train/test, sur les variables numériques :
-  R1. Supprimer toute variable j != f_max avec |r(j, f_max)| > 0,98 ou |r(j, cible)| > 0,98.
-  R2. Supprimer toute variable j pour laquelle une régression linéaire de la cible (ou de f_max)
-      sur {j, k} (k une autre variable) donne R² > 0,999.
+Two rules, applied before the train/test split, on the numeric variables:
+  R1. Drop any variable j != f_max with |r(j, f_max)| > 0.98 or |r(j, target)| > 0.98.
+  R2. Drop any variable j for which a linear regression of the target (or of f_max)
+      on {j, k} (k another variable) gives R² > 0.999.
 
-Le R² d'une régression MCO à deux variables se calcule en forme close à partir des corrélations :
+The R² of a two-variable OLS regression has a closed form in terms of the correlations:
     R²(y | j, k) = (r_yj² + r_yk² - 2 r_yj r_yk r_jk) / (1 - r_jk²),
-ce qui évite p² ajustements. Quand |r_jk| ≈ 1, R² = max(r_yj², r_yk²).
+which avoids p² fits. When |r_jk| ≈ 1, R² = max(r_yj², r_yk²).
 
-R2 désigne une paire. Pour ne supprimer qu'un membre de la paire, la procédure est gloutonne :
-à chaque itération on supprime la variable présente dans le plus de paires signalées ; à égalité,
-celle dont |r| avec la variable expliquée (cible ou f_max) est le plus grand (c'est elle qui porte
-la fuite). On recalcule ensuite jusqu'à ce qu'aucune paire ne dépasse le seuil.
+R2 flags a pair. To drop only one member of the pair, the procedure is greedy:
+at each iteration the variable present in the most flagged pairs is dropped; on ties,
+the one with the largest |r| with the explained variable (target or f_max), since it carries
+the leak. The check is then recomputed until no pair exceeds the threshold.
 
-Extension proposée (extended=True, à faire valider par l'encadrant avant de l'inscrire au
-pré-enregistrement). Les règles R1-R2 sont linéaires et ne voient pas deux fuites déjà connues :
-  - Life_Style : expected_burn = 2 x Session_Duration x Burns Calories (per 30 min), un produit ;
-  - Adult : education est un codage bijectif (non ordonné) de education.num.
-D'où deux règles supplémentaires :
-  R2-log. R2 appliquée aux log des variables strictement positives (détecte produits et ratios).
-  R3. Dépendance fonctionnelle : une variable discrète (<= 50 modalités) qui détermine exactement
-      f_max ou la cible (écart-type intra-modalité nul et autant de modalités que de valeurs).
+Proposed extension (extended=True, to be approved by the supervisor before it enters the
+pre-registration). Rules R1-R2 are linear and miss two leaks that are already known:
+  - Life_Style: expected_burn = 2 x Session_Duration x Burns Calories (per 30 min), a product;
+  - Adult: education is a bijective (unordered) encoding of education.num.
+Hence two additional rules:
+  R2-log. R2 applied to the logs of strictly positive variables (detects products and ratios).
+  R3. Functional dependency: a discrete variable (<= 50 levels) that exactly determines
+      f_max or the target (zero within-level standard deviation and as many levels as values).
 """
 import numpy as np
 import pandas as pd
@@ -32,7 +32,7 @@ R2_MAX = 0.999
 
 
 def _pair_r2(r_y, R):
-    """Matrice p x p des R²(y | j, k) en forme close. Diagonale = r_yj²."""
+    """p x p matrix of R²(y | j, k) in closed form. Diagonal = r_yj²."""
     num = r_y[:, None] ** 2 + r_y[None, :] ** 2 - 2.0 * r_y[:, None] * r_y[None, :] * R
     den = 1.0 - R ** 2
     single = np.maximum(r_y[:, None] ** 2, r_y[None, :] ** 2)
@@ -43,7 +43,7 @@ def _pair_r2(r_y, R):
 
 
 def _greedy_pairs(num, keep, target, fmax, r2_max, rule, dataset, log):
-    """Suppression gloutonne des variables signalées par R2 (sur num, déjà transformé si besoin)."""
+    """Greedy removal of the variables flagged by R2 (on num, already transformed if needed)."""
     while len(keep) >= 2:
         C = num[keep + [target, fmax]].corr().to_numpy()
         p = len(keep)
@@ -57,7 +57,7 @@ def _greedy_pairs(num, keep, target, fmax, r2_max, rule, dataset, log):
             flag = r2 > r2_max
             if not flag.any():
                 continue
-            score = flag.sum(axis=1) + 1e-3 * np.abs(r_y)          # nombre de paires, puis |r|
+            score = flag.sum(axis=1) + 1e-3 * np.abs(r_y)          # number of pairs, then |r|
             j = int(np.argmax(score))
             k = int(np.argmax(np.where(flag[j], r2[j], -1)))
             cand_best = (score[j], keep[j], keep[k], name, float(r2[j, k]))
@@ -92,9 +92,9 @@ def _functional_dependency(num, keep, target, fmax, dataset, log, max_levels=50)
 
 def leakage_check(df, target, fmax, r_max=R_MAX, r2_max=R2_MAX, dataset=None, extended=False):
     """
-    Renvoie (colonnes gardées, journal). Le journal est une liste de dicts :
+    Returns (kept columns, log). The log is a list of dicts:
     dataset, column, rule, partner, explained, value.
-    Les colonnes non numériques ou constantes sont ignorées (elles ne sont pas supprimées ici).
+    Non-numeric or constant columns are ignored (they are not dropped here).
     """
     num = df.select_dtypes(include=[np.number])
     cand = [c for c in num.columns if c not in (target, fmax) and num[c].std() > 0]
@@ -116,7 +116,7 @@ def leakage_check(df, target, fmax, r_max=R_MAX, r2_max=R2_MAX, dataset=None, ex
     if extended:
         pos = [c for c in keep if (num[c] > 0).all()]
         if (num[fmax] > 0).all() and len(pos) >= 2:
-            t_log = target if (num[target] > 0).all() else fmax   # cible non positive : f_max seule
+            t_log = target if (num[target] > 0).all() else fmax   # non-positive target: f_max only
             lg = np.log(num[list(dict.fromkeys(pos + [target, fmax]))].clip(lower=1e-300))
             kept_pos = _greedy_pairs(lg, list(pos), t_log, fmax, r2_max, "R2-log", dataset, log)
             keep = [c for c in keep if c not in pos or c in kept_pos]

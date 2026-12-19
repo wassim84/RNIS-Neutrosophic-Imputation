@@ -149,8 +149,8 @@ def neutrosophic_impute_series(series, T=0.9, I=0.07, F=0.03, rng_seed=42):
 
 def neutrosophic_convex_anchor_impute_fmax(X_missing, fmax_col, seed, candidates, T=0.9, I=0.07, F=0.03, gs_enabled=False, gs_cv=5):
     """
-    Opérateur NeutroConvexAnchor : T*pred + I*(pred + bruit) + F*anchor_median.
-    Cet opérateur est une variante d'ancrage convexe distincte de la méthode principale neutro_bounds.
+    NeutroConvexAnchor operator: T*pred + I*(pred + noise) + F*anchor_median.
+    This operator is a convex-anchoring variant, distinct from the main neutro_bounds method.
     """
     rng = np.random.RandomState(seed)
     s = X_missing[fmax_col].copy()
@@ -227,7 +227,7 @@ def neutrosophic_convex_anchor_impute_fmax(X_missing, fmax_col, seed, candidates
         out.at[idx] = imputed_val
     return out
 
-# Alias pour retro-compatibilite
+# Alias for backward compatibility
 neutrosophic_model_based_impute_fmax = neutrosophic_convex_anchor_impute_fmax
 
 def evaluate_imputation(true_values, imputed_values):

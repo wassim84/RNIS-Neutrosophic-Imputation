@@ -1,8 +1,8 @@
 """
-datasets.py — définitions des datasets de la révision v2 (D3, D4) et des 7 datasets d'origine.
+datasets.py — dataset definitions for the v2 revision (D3, D4) and the 7 original datasets.
 
-ORIGINAL : les 7 datasets de la campagne actuelle (fichiers dans data/), avec les colonnes déjà supprimées.
-EXTRA_D4 : les six datasets ajoutés par la directive D4 (téléchargement OpenML / UCI requis).
+ORIGINAL: the 7 datasets of the current campaign (files in data/), with the columns already dropped.
+EXTRA_D4: the six datasets added by directive D4 (OpenML / UCI download required).
 """
 ORIGINAL = {
     "LifeStyle": dict(path="data/Life_Style_Data_numeric.csv", target="Calories_Burned",
@@ -18,7 +18,7 @@ ORIGINAL = {
 
 
 # ---------------------------------------------------------------------------
-# Règles communes de préparation (D3)
+# Common preparation rules (D3)
 # ---------------------------------------------------------------------------
 import numpy as np
 import pandas as pd
@@ -30,7 +30,7 @@ MAX_LEVELS = 10
 
 
 def encode_categoricals(df, target, max_levels=MAX_LEVELS):
-    """One-hot des catégorielles à <= 10 modalités, suppression des autres (la cible n'est pas touchée)."""
+    """One-hot encode categoricals with <= 10 levels, drop the others (the target is left untouched)."""
     cat = [c for c in df.columns if c != target and not pd.api.types.is_numeric_dtype(df[c])]
     small = [c for c in cat if df[c].nunique(dropna=True) <= max_levels]
     big = [c for c in cat if c not in small]
@@ -40,7 +40,7 @@ def encode_categoricals(df, target, max_levels=MAX_LEVELS):
 
 
 def fmax_rule(df, target):
-    """f_max = variable numérique de plus grand |r de Pearson| avec la cible."""
+    """f_max = numeric variable with the largest |Pearson r| with the target."""
     num = df.select_dtypes(include=[np.number]).drop(columns=[target])
     num = num.loc[:, num.std() > 0]
     r = num.corrwith(df[target]).abs()
@@ -53,8 +53,8 @@ def subsample(df, max_rows=MAX_ROWS, seed=42):
 
 def prepare(df, target, fmax=None, drop=(), name=None, extended_leakage=False):
     """
-    Applique, dans l'ordre : suppressions déclarées, encodage, règle f_max, vérification de fuite (D5),
-    puis les règles d'exclusion de D3. Renvoie (df préparé ou None, fiche descriptive).
+    Applies, in order: declared drops, encoding, the f_max rule, the leakage check (D5),
+    then the D3 exclusion rules. Returns (prepared df or None, descriptive card, leakage log).
     """
     from rnis.revision.leakage import leakage_check
     df = df.drop(columns=[c for c in drop if c in df.columns])
@@ -67,28 +67,28 @@ def prepare(df, target, fmax=None, drop=(), name=None, extended_leakage=False):
     card = dict(dataset=name, n=len(df), p=df.shape[1] - 1, f_max=fmax, r=r, dropped_categorical=";".join(dropped_cat))
     reasons = []
     if df[fmax].isna().any():
-        reasons.append("f_max a des valeurs manquantes natives")
-    df_c = df.dropna()   # le protocole masque lui-même : les lignes à NA natifs hors f_max sont retirées
+        reasons.append("f_max has native missing values")
+    df_c = df.dropna()   # the protocol does its own masking: rows with native NAs outside f_max are removed
     kept, log = leakage_check(df_c, target, fmax, dataset=name, extended=extended_leakage)
     df_c = df_c[kept]
     n_num = df_c.drop(columns=[target]).select_dtypes(include=[np.number]).shape[1] - 1  # hors f_max
     if len(df_c) < MIN_ROWS:
         reasons.append(f"n < {MIN_ROWS}")
     if n_num < MIN_NUMERIC:
-        reasons.append(f"moins de {MIN_NUMERIC} variables numériques après D5")
+        reasons.append(f"fewer than {MIN_NUMERIC} numeric variables after D5")
     card.update(n_after=len(df_c), p_after=df_c.shape[1] - 1, leakage_dropped=";".join(l["column"] for l in log),
                 fmax_positive=bool((df_c[fmax] > 0).all()), fmax_skew=float(df_c[fmax].skew()),
-                excluded="oui" if reasons else "non", reason="; ".join(reasons))
+                excluded="yes" if reasons else "no", reason="; ".join(reasons))
     return (None if reasons else subsample(df_c)), card, log
 
 
 # ---------------------------------------------------------------------------
-# D3 : suite OpenML-CTR23 (study 353) — nécessite le paquet openml et l'accès à openml.org
+# D3: OpenML-CTR23 suite (study 353) — requires the openml package and access to openml.org
 # ---------------------------------------------------------------------------
 def load_ctr23(extended_leakage=False):
     """
-    Équivalent de task.get_X_and_y() : métadonnées par l'API OpenML, données au format parquet
-    (data.openml.org). Les colonnes ignorées par OpenML (identifiants, « ignore_attribute ») sont retirées.
+    Equivalent of task.get_X_and_y(): metadata from the OpenML API, data in parquet format
+    (data.openml.org). Columns ignored by OpenML (identifiers, "ignore_attribute") are removed.
     """
     import openml
     suite = openml.study.get_suite(353)
@@ -107,10 +107,10 @@ def load_ctr23(extended_leakage=False):
 
 
 # ---------------------------------------------------------------------------
-# D4 : six datasets ajoutés, avec les paramètres exacts de l'encadrant
+# D4: six added datasets, with the supervisor's exact parameters
 # ---------------------------------------------------------------------------
 def _openml_frame(did, ds=None):
-    """Télécharge le parquet OpenML (mis en cache dans ~/.cache/rnis_openml) et retire les colonnes ignorées."""
+    """Download the OpenML parquet file (cached in ~/.cache/rnis_openml) and remove ignored columns."""
     import openml
     from pathlib import Path
     import requests
@@ -144,7 +144,7 @@ def load_diamonds():
 
 
 def load_ames(trial=1):
-    """trial=1 : f_max par la règle (OverallQual attendu) ; trial=2 : GrLivArea (essai pré-déclaré)."""
+    """trial=1: f_max by the rule (OverallQual expected); trial=2: GrLivArea (pre-declared trial)."""
     df = _openml_frame(42165)
     drop = ["Id", "TotalBsmtSF"] + [c for c in df.columns if df[c].isna().any()]
     fmax = None

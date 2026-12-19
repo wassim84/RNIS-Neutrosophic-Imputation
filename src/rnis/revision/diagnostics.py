@@ -1,5 +1,5 @@
 """
-diagnostics.py — diagnostics d'hétérogénéité calculés sur V avant toute calibration (directive D17).
+diagnostics.py — heterogeneity diagnostics computed on V before any calibration (directive D17).
 """
 import numpy as np
 from scipy.stats import spearmanr
@@ -8,8 +8,8 @@ from scipy.stats import spearmanr
 def heterogeneity_diagnostics(x_hat_val, x_val, groups_val, K):
     """
     D_het   = Spearman(|x - x_hat|, |x_hat|) ;
-    D_bias  = |1 - b|, b = pente MCO de x sur x_hat (régression vers la moyenne) ;
-    D_ratio = médiane |e| du groupe supérieur / médiane |e| du groupe inférieur.
+    D_bias  = |1 - b|, b = OLS slope of x on x_hat (regression to the mean);
+    D_ratio = median |e| of the top group / median |e| of the bottom group.
     """
     e = np.abs(x_val - x_hat_val)
     d_het = float(spearmanr(e, np.abs(x_hat_val)).statistic)

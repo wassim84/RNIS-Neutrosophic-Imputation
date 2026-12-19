@@ -1,11 +1,11 @@
-# D16 — chronométrage d'un essai complet (Life_Style, 20 000 lignes, MCAR 30 %, seed 100)
+# D16 — timing of one full trial (Life_Style, 20,000 rows, MCAR 30 %, seed 100)
 
-Machine : conteneur 4 cœurs, un essai à la fois (n_jobs = 1). Secondes réelles par essai complet (toutes les méthodes D6–D12, régresseur réglé par GridSearchCV, métriques D21, évaluation aval) :
+Machine: 4-core container, one trial at a time (n_jobs = 1). Wall-clock seconds per full trial (all D6–D12 methods, regressor tuned by GridSearchCV, D21 metrics, downstream evaluation):
 
-| Régresseur | Ridge | KNN | RandomForest | LightGBM | SVR | MLP | Total |
+| Regressor | Ridge | KNN | RandomForest | LightGBM | SVR | MLP | Total |
 |---|---|---|---|---|---|---|---|
-| s / essai | 22 | 23 | 324 | 54 | 236 | 119 | 778 |
+| s / trial | 22 | 23 | 324 | 54 | 236 | 119 | 778 |
 
-Postes lourds : GridSearch RF (205 s) et aval RF (97 s), GridSearch SVR (172 s), GridSearch MLP (92 s), missForest (17 s, indépendant du régresseur, donc à calculer une seule fois par (dataset, taux, mécanisme, seed)).
+Heaviest items: RF GridSearch (205 s) and RF downstream (97 s), SVR GridSearch (172 s), MLP GridSearch (92 s), missForest (17 s, independent of the regressor, so computed only once per (dataset, rate, mechanism, seed)).
 
-Extrapolation (borne haute, tous les datasets à 20 000 lignes) : 778 s × 4 taux × 10 seeds × 2 mécanismes ≈ 17 h-cœur par dataset ; environ 15 h en ne calculant les imputeurs qu'une fois. Pour ~43 datasets : ≈ 650 h-cœur, soit ≈ 7 jours sur 4 cœurs, ≈ 3,5 jours sur 8 cœurs, avant MNAR, D15, D18 et NSGA-II. Les datasets plus petits réduisent fortement ce total ; à revoir une fois la liste CTR23 connue.
+Extrapolation (upper bound, all datasets at 20,000 rows): 778 s × 4 rates × 10 seeds × 2 mechanisms ≈ 17 core-hours per dataset; about 15 h when the imputers are computed only once. For ~43 datasets: ≈ 650 core-hours, i.e. ≈ 7 days on 4 cores, ≈ 3.5 days on 8 cores, before MNAR, D15, D18 and NSGA-II. Smaller datasets reduce this total substantially; to be revised once the CTR23 list is final.

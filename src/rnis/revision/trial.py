@@ -1,14 +1,14 @@
 """
-trial.py — un essai complet de la révision v2 : toutes les méthodes (D6–D12) et toutes les
-métriques (D21) pour un (dataset, régresseur, taux, mécanisme, seed).
+trial.py — one complete trial of the v2 revision: all methods (D6–D12) and all
+metrics (D21) for one (dataset, regressor, rate, mechanism, seed).
 
-Différences voulues avec rnis.core.neutro_protocol.run_level :
-  - régresseur réglé par GridSearchCV sur les lignes fit (D13) ;
-  - mécanismes MCAR / MAR / MNAR (D14) ;
-  - l'exécution intermédiaire du GA de l'étape 3, calculée puis écartée dans run_level, est supprimée
-    (D18) : étape 1 (centre) -> rétrécissement CV -> étape 3 (largeur), une seule fois. Les résultats
-    sont identiques à run_level (mêmes seeds) ; seul le temps baisse.
-Chaque méthode est chronométrée (secondes réelles).
+Intended differences from rnis.core.neutro_protocol.run_level:
+  - regressor tuned by GridSearchCV on the fit rows (D13);
+  - MCAR / MAR / MNAR mechanisms (D14);
+  - the intermediate stage-3 GA run, computed then discarded in run_level, is removed
+    (D18): stage 1 (centre) -> CV shrinkage -> stage 3 (width), once. The results
+    are identical to run_level (same seeds); only the run time drops.
+Each method is timed (wall-clock seconds).
 """
 import time
 import numpy as np
@@ -35,7 +35,7 @@ DEFAULT = dict(K=5, val_frac=0.2, coverage=0.90, alpha=0.1, beta=1.0, gamma=0.1,
 
 
 def ga_fit_trace(fit_fn, n_genes, pop=30, gens=50, cx=0.5, mut=0.02, sigma=0.1, k=3, seed=42):
-    """Copie exacte de neutro_protocol.ga_fit (même suite aléatoire) qui renvoie aussi la meilleure fitness par génération."""
+    """Exact copy of neutro_protocol.ga_fit (same random sequence) that also returns the best fitness per generation."""
     rng = np.random.default_rng(seed)
     P = rng.random((pop, n_genes))
     f = np.array([fit_fn(ind) for ind in P])
@@ -74,7 +74,7 @@ def _interval_row(x, lo, hi, groups, K, cov):
 
 
 def _dcorr(df_test, fmax, others, imputed_col):
-    """|Δ corr| moyen entre f_max et chaque autre variable, vrai vs imputé (lignes de test)."""
+    """Mean |Δ corr| between f_max and each other variable, true vs imputed (test rows)."""
     true_c = df_test[others].corrwith(df_test[fmax])
     imp_c = df_test[others].corrwith(pd.Series(imputed_col, index=df_test.index))
     return float(np.nanmean(np.abs(true_c - imp_c)))
@@ -89,7 +89,7 @@ def run_trial(df, target, fmax, rate, regressor, seed, mechanism="MCAR", drop=()
     feats = [c for c in df.columns if c not in (fmax, target)]
     K, cov, a_w, b_w, g_w = P["K"], P["coverage"], P["alpha"], P["beta"], P["gamma"]
 
-    # a. séparation, b. masquage (train et test séparément)
+    # a. split, b. masking (train and test separately)
     idx = np.arange(len(df))
     tr, te = train_test_split(idx, test_size=0.25, random_state=seed)
     rng = np.random.default_rng(seed)
@@ -108,7 +108,7 @@ def run_trial(df, target, fmax, rate, regressor, seed, mechanism="MCAR", drop=()
     sc = StandardScaler().fit(X[fit])
     Xs = sc.transform(X)
 
-    # GA-FS (sur fit uniquement)
+    # GA-FS (on fit only)
     t0 = time.perf_counter()
     sel = np.arange(len(feats))
     if P["fs"]["enabled"]:
@@ -122,7 +122,7 @@ def run_trial(df, target, fmax, rate, regressor, seed, mechanism="MCAR", drop=()
     timing["ga_fs"] = time.perf_counter() - t0
     Xsel = Xs[:, sel]
 
-    # Régresseur réglé (D13)
+    # Tuned regressor (D13)
     t0 = time.perf_counter()
     if P["tune"]:
         model, best_params = tuned_regressor(regressor, Xsel[fit], x[fit], seed)
@@ -132,13 +132,13 @@ def run_trial(df, target, fmax, rate, regressor, seed, mechanism="MCAR", drop=()
     xh_v, xh_t = model.predict(Xsel[val]), model.predict(Xsel[te_mis])
     xv, xt = x[val], x[te_mis]
 
-    # Groupes et diagnostics (sur V, avant calibration)
+    # Groups and diagnostics (on V, before calibration)
     K = max(1, min(K, len(val) // 5))
     edges = quantile_edges(xh_v, K)
     g_v, g_t = assign_groups(xh_v, edges), assign_groups(xh_t, edges)
     diag = heterogeneity_diagnostics(xh_v, xv, g_v, K)
 
-    # Méthode neutrosophique : étape 1 (centre), rétrécissement CV, étape 3 (largeur)
+    # Neutrosophic method: stage 1 (centre), CV shrinkage, stage 3 (width)
     t0 = time.perf_counter()
     ga = P["ga"]
     W = (a_w, b_w, g_w)
@@ -156,7 +156,7 @@ def run_trial(df, target, fmax, rate, regressor, seed, mechanism="MCAR", drop=()
     c_n, lo_n, hi_n = neutro_bounds(xh_t, *tif[g_t].T, a_w, b_w, g_w)
     s_ga = a_w * tif[:, 0] - g_w * tif[:, 2]
 
-    # D12 : forme close (étape 1) et L-BFGS-B (étape 3)
+    # D12: closed form (stage 1) and L-BFGS-B (stage 3)
     t0 = time.perf_counter()
     lam_p = B.ridge_lambda_equiv(xh_v, xv, K, P["eta"], a_w)
     s_cf = B.closed_form_shift(xh_v, xv, g_v, K, lam_p)
@@ -165,18 +165,18 @@ def run_trial(df, target, fmax, rate, regressor, seed, mechanism="MCAR", drop=()
     th_lb, timing["lbfgs_width"] = B.lbfgs_width(tif.ravel(), K, obj)
     _, lo_lb, hi_lb = neutro_bounds(xh_t, *decode(th_lb, K)[g_t].T, a_w, b_w, g_w)
 
-    # D11 : scalaire avec rétrécissement
+    # D11: scalar calibration with shrinkage
     t0 = time.perf_counter()
     rho_s, c_k = B.scalar_shrinkage(xh_v, xv, g_v, K, seed)
     p_scal = B.apply_scalar_shrinkage(xh_t, g_t, rho_s, c_k)
     timing["scalar_shrink"] = time.perf_counter() - t0
 
-    # D6–D8 : imputeurs (toutes les variables explicatives, standardisées sur fit)
+    # D6–D8: imputers (all explanatory variables, standardised on fit)
     t0 = time.perf_counter(); p_knn = B.knn_impute(Xs[fit], x[fit], Xs[te_mis]); timing["knn"] = time.perf_counter() - t0
     t0 = time.perf_counter(); p_mice, lo_mice, hi_mice = B.mice_pi(Xs[fit], x[fit], Xs[te_mis], seed, m=P["mice_m"]); timing["mice"] = time.perf_counter() - t0
     t0 = time.perf_counter(); p_mf = B.missforest(Xs[fit], x[fit], Xs[te_mis], seed); timing["missforest"] = time.perf_counter() - t0
 
-    # Intervalles de référence
+    # Reference intervals
     t0 = time.perf_counter()
     q_conf = conformal_quantile(np.abs(xv - xh_v), cov)
     rel = np.abs(xv - xh_v) / (np.abs(xh_v) + 1e-12)
@@ -188,7 +188,7 @@ def run_trial(df, target, fmax, rate, regressor, seed, mechanism="MCAR", drop=()
     lo_cqr, hi_cqr, _ = B.cqr(Xsel[fit], x[fit], Xsel[val], xv, Xsel[te_mis], seed, a=1 - cov)
     timing["cqr"] = time.perf_counter() - t0
 
-    # Métriques ponctuelles
+    # Point metrics
     p_cf = xh_t * (1.0 + s_cf_rho[g_t])
     points = {"mean": np.full_like(xt, x[fit].mean()), "knn": p_knn, "mice": p_mice, "missforest": p_mf,
               "regression": xh_t, "scalar_shrink": p_scal, "neutro_centre": c_n, "closed_form_centre": p_cf}
@@ -211,7 +211,7 @@ def run_trial(df, target, fmax, rate, regressor, seed, mechanism="MCAR", drop=()
     for name, (lo, hi) in intervals.items():
         rows.append(dict(kind="interval", method=name, **_interval_row(xt, lo, hi, g_t, K, cov)))
 
-    # Aval : modèle cible (régression vs centre neutro vs scalaire), même régresseur non réglé
+    # Downstream: target model (regression vs neutro centre vs scalar), same untuned regressor
     t0 = time.perf_counter()
     all_feats = [c for c in df.columns if c != target]
     y = df[target].to_numpy(float)

@@ -1,4 +1,4 @@
-Pilote : beta=1.0, width_mode=winkler, Ridge/KNN/DecisionTree, seeds 42-43, taux 10/30/50/70. Comparaison aux memes cellules v2.
+Pilot: beta=1.0, width_mode=winkler, Ridge/KNN/DecisionTree, seeds 42-43, rates 10/30/50/70. Comparison with the same v2 cells.
 == lambda=1 ==
       dataset variant  n  picp  picp_confg  wis_ratio  win_pct  dRMSE
       Abalone v2 b0.1 24 0.575       0.930      1.358   16.667 -0.557

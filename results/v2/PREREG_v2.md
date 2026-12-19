@@ -1,130 +1,130 @@
-OSF DOI : `À COMPLÉTER après dépôt` · Commit archivé (Zenodo) : `À COMPLÉTER` · Version du brouillon : 2026-12-19
+OSF DOI: `TO BE COMPLETED after deposit` · Archived commit (Zenodo): `TO BE COMPLETED` · Draft version: 2026-12-19
 
-# Pré-enregistrement n° 2 — révision de « GA-Calibrated Neutrosophic Intervals for Regression-Based Imputation »
+# Pre-registration no. 2 — revision of "GA-Calibrated Neutrosophic Intervals for Regression-Based Imputation"
 
-Ce document fixe, avant toute exécution de la campagne de révision, les datasets, les règles de fuite et d'exclusion, les méthodes, les mécanismes de données manquantes, les seeds, les taux, les métriques, les tests statistiques et les critères de décision. **Règle : aucun dataset, méthode, taux ou métrique listé ici ne peut être retiré ensuite. Tout ce qui est exécuté est rapporté.** Les résultats de la campagne actuelle (seeds 42–51, 7 datasets) sont conservés tels quels et deviennent les résultats des « 7 datasets d'origine ».
+This document fixes, before any run of the revision campaign, the datasets, the leakage and exclusion rules, the methods, the missingness mechanisms, the seeds, the rates, the metrics, the statistical tests and the decision criteria. **Rule: no dataset, method, rate or metric listed here may be removed later. Everything that is run is reported.** The results of the current campaign (seeds 42–51, 7 datasets) are kept as they are and become the results of the "7 original datasets".
 
 ## 1. Datasets
 
-### 1.1 Les 7 datasets d'origine
+### 1.1 The 7 original datasets
 
-| Dataset | Cible | Variable masquée (f_max) | Colonnes supprimées |
+| Dataset | Target | Masked variable (f_max) | Dropped columns |
 |---|---|---|---|
 | Life_Style_Data | Calories_Burned | Session_Duration (hours) | cal_balance, expected_burn |
 | Concrete | strength | cement | — |
 | Wine (white) | quality | alcohol | — |
 | Wine (red) | quality | alcohol | — |
 | Abalone | Rings | Shell_weight | — |
-| California Housing (5 000 lignes, random_state = 42) | median house value | median_income | — |
+| California Housing (5,000 rows, random_state = 42) | median house value | median_income | — |
 | Adult | income | education.num | education |
 
-Life_Style_Data : https://www.kaggle.com/datasets/jockeroika/life-style-data, licence Apache 2.0 (à confirmer sur la fiche, ainsi que l'auteur et la date de téléchargement). Indices d'un dataset synthétique : 20 000 lignes, âges non entiers (34,91 ans), colonnes de repas et d'exercices sans lien plausible avec la personne (voir Section 6.1 du papier).
+Life_Style_Data: https://www.kaggle.com/datasets/jockeroika/life-style-data, Apache 2.0 licence (to be confirmed on the dataset page, together with the author and the download date). Signs of a synthetic dataset: 20,000 rows, non-integer ages (34.91 years), meal and exercise columns with no plausible link to the person (see Section 6.1 of the paper).
 
-### 1.2 Suite OpenML-CTR23 (D3)
+### 1.2 OpenML-CTR23 suite (D3)
 
-Suite OpenML study 353 (35 datasets de régression), téléchargée par `openml.study.get_suite(353)`.
+OpenML study 353 suite (35 regression datasets), downloaded with `openml.study.get_suite(353)`.
 
-- **Exclusion** (règles fixées avant le téléchargement) : un dataset est exclu si (a) n < 500, (b) il reste moins de 3 variables numériques après la vérification de fuite (Section 2), ou (c) f_max a des valeurs manquantes natives. Les datasets exclus et la raison sont rapportés dans un tableau supplémentaire (`results/v2/datasets_ctr23.csv`).
-- Sous-échantillonnage à 20 000 lignes au maximum (random_state = 42).
-- f_max = variable numérique de plus grand |r de Pearson| avec la cible.
-- Variables catégorielles : one-hot si au plus 10 modalités, supprimées sinon.
+- **Exclusion** (rules fixed before download): a dataset is excluded if (a) n < 500, (b) fewer than 3 numeric variables remain after the leakage check (Section 2), or (c) f_max has native missing values. Excluded datasets and the reason are reported in a supplementary table (`results/v2/datasets_ctr23.csv`).
+- Subsampled to at most 20,000 rows (random_state = 42).
+- f_max = numeric variable with the largest |Pearson r| with the target.
+- Categorical variables: one-hot if at most 10 levels, dropped otherwise.
 
-### 1.3 Six datasets ajoutés (D4)
+### 1.3 Six added datasets (D4)
 
-| Dataset | Cible | Variable masquée | Colonnes supprimées (avant la séparation) |
+| Dataset | Target | Masked variable | Dropped columns (before the split) |
 |---|---|---|---|
-| Diamonds (OpenML 42225) | price | carat | x, y, z ; cut, color, clarity encodées en entiers ordinaux |
-| Ames Housing (OpenML 42165) | SalePrice | essai 1 : f_max par la règle (OverallQual) ; essai 2 : GrLivArea | Id ; toute colonne avec valeurs manquantes natives ; TotalBsmtSF ; pour l'essai 2 : 1stFlrSF, 2ndFlrSF, LowQualFinSF |
-| Superconductivity (UCI 464) | critical_temp | f_max par la règle | toute variante de la même propriété que f_max avec \|r\| > 0,95 avec f_max |
-| Seoul Bike Sharing (UCI 560) | Rented Bike Count | f_max par la règle (Temperature) | Date (remplacée par mois et jour de la semaine en entiers) ; Dew point temperature si \|r\| > 0,95 avec f_max |
-| Bike Sharing, hour.csv (UCI 275) | cnt | f_max par la règle (temp) | instant, dteday, casual, registered, atemp |
-| Combined Cycle Power Plant (UCI 294) | PE | f_max par la règle (AT) | aucune (témoin négatif) |
+| Diamonds (OpenML 42225) | price | carat | x, y, z; cut, color, clarity encoded as ordinal integers |
+| Ames Housing (OpenML 42165) | SalePrice | trial 1: f_max by the rule (OverallQual); trial 2: GrLivArea | Id; any column with native missing values; TotalBsmtSF; for trial 2: 1stFlrSF, 2ndFlrSF, LowQualFinSF |
+| Superconductivity (UCI 464) | critical_temp | f_max by the rule | any variant of the same property as f_max with \|r\| > 0.95 with f_max |
+| Seoul Bike Sharing (UCI 560) | Rented Bike Count | f_max by the rule (Temperature) | Date (replaced by month and weekday as integers); Dew point temperature if \|r\| > 0.95 with f_max |
+| Bike Sharing, hour.csv (UCI 275) | cnt | f_max by the rule (temp) | instant, dteday, casual, registered, atemp |
+| Combined Cycle Power Plant (UCI 294) | PE | f_max by the rule (AT) | none (negative control) |
 
-La forme multiplicative de l'intervalle suppose une variable masquée positive : la positivité de chaque variable masquée est vérifiée et rapportée dans le Tableau 1.
+The multiplicative form of the interval assumes a positive masked variable: the positivity of each masked variable is checked and reported in Table 1.
 
-## 2. Règles de fuite (D5)
+## 2. Leakage rules (D5)
 
-Appliquées à chaque dataset (anciens et nouveaux), avant la séparation train / test, sur les variables numériques :
+Applied to every dataset (original and new), before the train / test split, on the numeric variables:
 
-- **R1.** Supprimer toute variable j ≠ f_max avec $|r(j, f_{max})| > 0{,}98$ ou $|r(j, y)| > 0{,}98$.
-- **R2.** Supprimer toute variable j pour laquelle une régression linéaire de la cible, ou de f_max, sur $\{j, k\}$ (k une autre variable) donne $R^2 > 0{,}999$. Le $R^2$ à deux variables est calculé en forme close à partir des corrélations ; quand une paire est signalée, on supprime le membre présent dans le plus de paires signalées (à égalité, celui de plus grand |r| avec la variable expliquée), puis on recalcule.
+- **R1.** Drop any variable j ≠ f_max with $|r(j, f_{max})| > 0.98$ or $|r(j, y)| > 0.98$.
+- **R2.** Drop any variable j for which a linear regression of the target, or of f_max, on $\{j, k\}$ (k another variable) gives $R^2 > 0.999$. The two-variable $R^2$ is computed in closed form from the correlations; when a pair is flagged, the member present in the most flagged pairs is dropped (on ties, the one with the largest |r| with the explained variable), then everything is recomputed.
 
-Chaque colonne supprimée est consignée dans `results/v2/leakage_log.csv` et rapportée dans le Tableau 1.
+Every dropped column is logged in `results/v2/leakage_log.csv` and reported in Table 1.
 
-**Amendement proposé, à valider avec l'encadrant avant le dépôt.** Sur les 7 datasets d'origine, R1–R2 ne retrouvent que cal_balance. Elles ne voient ni expected_burn (Life_Style : expected_burn = 2 × Session_Duration × Burns Calories (per 30 min), un produit) ni education (Adult : codage bijectif non ordonné de education.num). Deux règles ajoutées retrouvent exactement les suppressions déjà faites sur les 7 datasets :
+**Proposed amendment, to be validated with the supervisor before the deposit.** On the 7 original datasets, R1–R2 only recover cal_balance. They miss expected_burn (Life_Style: expected_burn = 2 × Session_Duration × Burns Calories (per 30 min), a product) and education (Adult: unordered bijective coding of education.num). Two added rules recover exactly the drops already made on the 7 datasets:
 
-- **R2-log.** R2 appliquée aux logarithmes des variables strictement positives (produits et ratios).
-- **R3.** Dépendance fonctionnelle : une variable discrète (au plus 50 modalités) qui détermine exactement f_max ou la cible.
+- **R2-log.** R2 applied to the logarithms of the strictly positive variables (products and ratios).
+- **R3.** Functional dependency: a discrete variable (at most 50 levels) that exactly determines f_max or the target.
 
-## 3. Protocole d'un essai
+## 3. Trial protocol
 
-Séparation train / test 75 / 25 (random_state = seed) avant toute autre opération ; masquage de f_max dans train et test séparément ; V = 20 % des lignes d'entraînement observées. Toutes les méthodes sont ajustées sur les lignes d'entraînement observées hors de V, calibrées sur V le cas échéant, et évaluées uniquement sur les lignes de test masquées. La cible n'est jamais une entrée. Une même seed sert à tout au sein d'un essai.
+Train / test split 75 / 25 (random_state = seed) before any other operation; f_max masked in train and test separately; V = 20 % of the observed training rows. All methods are fitted on the observed training rows outside V, calibrated on V where relevant, and evaluated only on the masked test rows. The target is never an input. A single seed drives everything within a trial.
 
-## 4. Méthodes
+## 4. Methods
 
-### 4.1 Imputation ponctuelle
+### 4.1 Point imputation
 
-1. Moyenne (référence naïve).
-2. KNNImputer(n_neighbors = 5, weights = 'distance') sur variables standardisées (D8).
-3. MICE : IterativeImputer(BayesianRidge(), sample_posterior = True, max_iter = 10, random_state = seed × 100 + j), m = 20 ; point = moyenne des 20 tirages (D6).
-4. missForest : IterativeImputer(RandomForestRegressor(n_estimators = 100), max_iter = 10, initial_strategy = 'mean') (D7).
-5. Régression (régresseur réglé, variables sélectionnées par GA-FS).
-6. Calibration scalaire avec rétrécissement : $\hat{x}\,(1 + \rho^{*}(c_k - 1))$, $c_k$ de l'Éq. (8), $\rho \in \{0;\,0{,}25;\,0{,}5;\,0{,}75;\,1\}$ choisi par la même validation croisée à 5 plis dans V que le centre neutrosophique (D11).
-7. Centre neutrosophique (étapes 1–2 de la méthode, avec rétrécissement CV).
-8. Centre en forme close : $s_k = \sum \hat{x}(x - \hat{x}) / (\sum \hat{x}^2 + \lambda')$, borné à $[-0{,}1;\,0{,}1]$, avec $\lambda' = 2\,n\,\mathrm{sd}(x_V)\,\mathrm{RMSE}_0\,\eta / (K\alpha^2)$ (pénalité équivalente au terme η, linéarisée en $s = 0$) (D12).
+1. Mean (naive reference).
+2. KNNImputer(n_neighbors = 5, weights = 'distance') on standardised variables (D8).
+3. MICE: IterativeImputer(BayesianRidge(), sample_posterior = True, max_iter = 10, random_state = seed × 100 + j), m = 20; point = mean of the 20 draws (D6).
+4. missForest: IterativeImputer(RandomForestRegressor(n_estimators = 100), max_iter = 10, initial_strategy = 'mean') (D7).
+5. Regression (tuned regressor, variables selected by GA-FS).
+6. Scalar calibration with shrinkage: $\hat{x}\,(1 + \rho^{*}(c_k - 1))$, $c_k$ from Eq. (8), $\rho \in \{0,\,0.25,\,0.5,\,0.75,\,1\}$ chosen by the same 5-fold cross-validation inside V as the neutrosophic centre (D11).
+7. Neutrosophic centre (steps 1–2 of the method, with CV shrinkage).
+8. Closed-form centre: $s_k = \sum \hat{x}(x - \hat{x}) / (\sum \hat{x}^2 + \lambda')$, bounded to $[-0.1,\,0.1]$, with $\lambda' = 2\,n\,\mathrm{sd}(x_V)\,\mathrm{RMSE}_0\,\eta / (K\alpha^2)$ (penalty equivalent to the η term, linearised at $s = 0$) (D12).
 
-### 4.2 Intervalles
+### 4.2 Intervals
 
-1. Intervalle neutrosophique (étape 3, GA, score de Winkler).
-2. Split-conformal (quantile fini $\lceil (n_V+1)(1-a) \rceil / n_V$).
-3. Group-conformal (même quantile fini, par groupe, erreur relative).
-4. **EQ-group** (D10) : $h_k$ = quantile empirique 0,90 (method = 'higher') de $|x_V - \hat{x}_V| / |\hat{x}_V|$ dans le groupe k, sans correction pour échantillon fini ; intervalle $\hat{x} \pm h_k|\hat{x}|$.
-5. **EQ-group pondéré** (ajout proposé) : même quantile pondéré par $|\hat{x}_V|$. C'est le minimiseur exact du score de Winkler de $\hat{x} \pm h|\hat{x}|$ ; les deux coïncident quand $|\hat{x}|$ varie peu dans le groupe.
-6. CQR : LGBMRegressor quantile 0,05 et 0,95 sur fit, correction conforme sur V, a = 0,10 (D9).
-7. MICE-PI : percentiles 5 et 95 des 20 tirages MICE (D6).
-8. Étape 3 par L-BFGS-B (bornes [0, 1], initialisation $I_k = 0{,}5$), même objectif de Winkler (D12).
-9. NSGA-II sur la partition (D19) : pymoo NSGA2(pop_size = 40), 100 générations ; variables K ∈ {2, …, 8}, K − 1 niveaux de quantile triés, K valeurs $I_k$ ; objectifs MPIW / SD(x_V) et |PICP − 0,90| en CV à 5 plis dans V.
+1. Neutrosophic interval (step 3, GA, Winkler score).
+2. Split-conformal (finite-sample quantile $\lceil (n_V+1)(1-a) \rceil / n_V$).
+3. Group-conformal (same finite-sample quantile, per group, relative error).
+4. **EQ-group** (D10): $h_k$ = empirical 0.90 quantile (method = 'higher') of $|x_V - \hat{x}_V| / |\hat{x}_V|$ in group k, without finite-sample correction; interval $\hat{x} \pm h_k|\hat{x}|$.
+5. **Weighted EQ-group** (proposed addition): same quantile weighted by $|\hat{x}_V|$. It is the exact minimiser of the Winkler score of $\hat{x} \pm h|\hat{x}|$; the two coincide when $|\hat{x}|$ varies little within the group.
+6. CQR: LGBMRegressor quantiles 0.05 and 0.95 on fit, conformal correction on V, a = 0.10 (D9).
+7. MICE-PI: 5th and 95th percentiles of the 20 MICE draws (D6).
+8. Step 3 by L-BFGS-B (bounds [0, 1], initialisation $I_k = 0.5$), same Winkler objective (D12).
+9. NSGA-II on the partition (D19): pymoo NSGA2(pop_size = 40), 100 generations; variables K ∈ {2, …, 8}, K − 1 sorted quantile levels, K values $I_k$; objectives MPIW / SD(x_V) and |PICP − 0.90| in 5-fold CV inside V.
 
-### 4.3 Régresseurs (D13)
+### 4.3 Regressors (D13)
 
-Ridge, KNN, RandomForest, LightGBM, SVR, MLP, réglés par GridSearchCV(cv = 5, scoring = 'neg_root_mean_squared_error') sur les lignes fit uniquement, avec les grilles de la directive D13. Les résultats à 14 régresseurs de la campagne actuelle passent en matériel supplémentaire.
+Ridge, KNN, RandomForest, LightGBM, SVR, MLP, tuned by GridSearchCV(cv = 5, scoring = 'neg_root_mean_squared_error') on the fit rows only, with the grids of directive D13. The 14-regressor results of the current campaign move to the supplementary material.
 
-## 5. Mécanismes, seeds, taux (D14–D16)
+## 5. Mechanisms, seeds, rates (D14–D16)
 
-- MCAR ; MAR : $p_i = \sigma(a + 2 z_i)$, z = variable observée standardisée la plus corrélée à f_max (hors cible), a par dichotomie pour mean($p_i$) = r ; MNAR (auto-masquage) : même formule avec z = f_max standardisée, présenté comme test de résistance.
-- Seeds confirmatoires : 100–109 (10 seeds). Taux : 10, 30, 50, 70 %.
-- Campagne principale : tous les datasets inclus × 6 régresseurs × 4 taux × 10 seeds × {MCAR, MAR}. MNAR : 7 datasets d'origine + 6 datasets de D4. Si le temps estimé dépasse deux semaines de calcul, CTR23 passe à 5 seeds (jamais moins de datasets).
-- Masquage multi-variables (D15) : Diamonds, Ames, California, Concrete, Wine (white) ; les 3 variables de plus grand |r| avec la cible, chacune en MCAR au taux r, imputées une par une par |r| décroissant (moyenne pour les autres variables masquées) ; chaque variable rapportée séparément.
-- Ablations (D18) : 7 datasets d'origine, seeds 100–104, MCAR, six régresseurs : GA-FS activé / désactivé ; K ∈ {1, 3, 5, 8} ; score de regroupement x̂ vs |résidu| prédit par RandomForest hors pli ; suppression de l'exécution intermédiaire du GA de l'étape 3.
-- NSGA-II (D19) : 7 datasets d'origine + 6 de D4, LightGBM et Ridge, seeds 100–104, MCAR 30 %.
+- MCAR; MAR: $p_i = \sigma(a + 2 z_i)$, z = standardised observed variable most correlated with f_max (excluding the target), a found by bisection so that mean($p_i$) = r; MNAR (self-masking): same formula with z = standardised f_max, presented as a stress test.
+- Confirmatory seeds: 100–109 (10 seeds). Rates: 10, 30, 50, 70 %.
+- Main campaign: all included datasets × 6 regressors × 4 rates × 10 seeds × {MCAR, MAR}. MNAR: 7 original datasets + the 6 datasets of D4. If the estimated time exceeds two weeks of compute, CTR23 drops to 5 seeds (never fewer datasets).
+- Multi-variable masking (D15): Diamonds, Ames, California, Concrete, Wine (white); the 3 variables with the largest |r| with the target, each MCAR at rate r, imputed one at a time by decreasing |r| (mean for the other masked variables); each variable reported separately.
+- Ablations (D18): 7 original datasets, seeds 100–104, MCAR, six regressors: GA-FS on / off; K ∈ {1, 3, 5, 8}; grouping score x̂ vs |residual| predicted out-of-fold by RandomForest; removal of the intermediate GA run of step 3.
+- NSGA-II (D19): 7 original datasets + 6 from D4, LightGBM and Ridge, seeds 100–104, MCAR 30 %.
 
-## 6. Métriques (D21) et diagnostics (D17)
+## 6. Metrics (D21) and diagnostics (D17)
 
-- Ponctuel : RMSE, MAE, NRMSE = RMSE / SD(vraies valeurs masquées), R², $\Delta = 100\,(\mathrm{RMSE}_{reg} - \mathrm{RMSE}_{méthode}) / \mathrm{RMSE}_{reg}$.
-- Biais par région : erreur signée moyenne par décile de la vraie valeur.
-- Distribution : Var(imputé) / Var(vrai), Wasserstein-1, |Δ corr| moyen entre f_max et les autres variables.
-- Intervalle : PICP, PICP par groupe (minimum = pire groupe), MPIW, NMPIW = MPIW / étendue(x_test), score de Winkler (a = 0,10).
-- Aval : RMSE de test du modèle cible ; pour Ridge, biais relatif du coefficient de f_max par rapport au modèle sur données complètes.
-- Méthode : ρ*, $s_k$, $I_k$, $D_{het}$, $D_{bias}$, $D_{ratio}$, meilleure fitness du GA par génération.
-- Coût : secondes réelles par méthode et par essai.
-- Diagnostics sur V avant calibration : $D_{het}$ = Spearman(|e|, |x̂|) ; $D_{bias}$ = |1 − b|, b pente MCO de $x_V$ sur $\hat{x}_V$ ; $D_{ratio}$ = médiane |e| du groupe supérieur / du groupe inférieur.
+- Point: RMSE, MAE, NRMSE = RMSE / SD(true masked values), R², $\Delta = 100\,(\mathrm{RMSE}_{reg} - \mathrm{RMSE}_{method}) / \mathrm{RMSE}_{reg}$.
+- Bias by region: mean signed error per decile of the true value.
+- Distribution: Var(imputed) / Var(true), Wasserstein-1, mean |Δ corr| between f_max and the other variables.
+- Interval: PICP, per-group PICP (minimum = worst group), MPIW, NMPIW = MPIW / range(x_test), Winkler score (a = 0.10).
+- Downstream: test RMSE of the target model; for Ridge, relative bias of the f_max coefficient with respect to the complete-data model.
+- Method: ρ*, $s_k$, $I_k$, $D_{het}$, $D_{bias}$, $D_{ratio}$, best GA fitness per generation.
+- Cost: wall-clock seconds per method and per trial.
+- Diagnostics on V before calibration: $D_{het}$ = Spearman(|e|, |x̂|); $D_{bias}$ = |1 − b|, b the OLS slope of $x_V$ on $\hat{x}_V$; $D_{ratio}$ = median |e| of the top group / of the bottom group.
 
-## 7. Tests statistiques (D22)
+## 7. Statistical tests (D22)
 
-- Unité d'analyse : cellule (dataset, régresseur, taux, mécanisme) moyennée sur les seeds.
-- Par dataset : Wilcoxon apparié bilatéral vs régression, correction de Holm sur les datasets.
-- Entre datasets : Friedman + diagramme de différence critique de Nemenyi (autorank), un bloc par dataset, séparément pour la NRMSE et pour le score de Winkler.
-- Tailles d'effet : Δ médian avec IC bootstrap à 95 % (10 000 rééchantillonnages des cellules) ; victoires / égalités / défaites, égalité = |Δ| < 0,1 %.
+- Unit of analysis: cell (dataset, regressor, rate, mechanism) averaged over seeds.
+- Per dataset: two-sided paired Wilcoxon vs regression, Holm correction across datasets.
+- Across datasets: Friedman + Nemenyi critical-difference diagram (autorank), one block per dataset, separately for NRMSE and for the Winkler score.
+- Effect sizes: median Δ with 95 % bootstrap CI (10,000 resamples of the cells); wins / ties / losses, tie = |Δ| < 0.1 %.
 
-## 8. Critères de décision
+## 8. Decision criteria
 
-**H1 (D23)** est confirmée si le Δ médian sur toutes les cellules est > 0, que son IC bootstrap à 95 % exclut 0, et que le centre neutrosophique est mieux classé que la calibration scalaire avec rétrécissement dans le diagramme CD.
+**H1 (D23)** is confirmed if the median Δ over all cells is > 0, its 95 % bootstrap CI excludes 0, and the neutrosophic centre ranks better than scalar calibration with shrinkage in the CD diagram.
 
-**H3 (D23)** est confirmée si l'intervalle neutrosophique a un score de Winkler médian inférieur à EQ-group, CQR et group-conformal, avec une PICP du pire groupe ≥ 0,85.
+**H3 (D23)** is confirmed if the neutrosophic interval has a lower median Winkler score than EQ-group, CQR and group-conformal, with a worst-group PICP ≥ 0.85.
 
-**Rôle du GA (D20).**
-- Si la médiane de WIS_GA / WIS_EQ-group sur toutes les cellules est dans [0,99 ; 1,01], l'étape 3 est remplacée par EQ-group et le GA n'est présenté que pour la recherche de partition NSGA-II.
-- Si la médiane de $|s_k(\mathrm{GA}) - s_k(\text{forme close})| < 0{,}005$, l'étape 1 est remplacée par la forme close.
-- Si NSGA-II ne domine pas les points conformes sur au moins la moitié des datasets, « GA » est retiré du titre.
+**Role of the GA (D20).**
+- If the median of WIS_GA / WIS_EQ-group over all cells is in [0.99, 1.01], step 3 is replaced by EQ-group and the GA is only presented for the NSGA-II partition search.
+- If the median of $|s_k(\mathrm{GA}) - s_k(\text{closed form})| < 0.005$, step 1 is replaced by the closed form.
+- If NSGA-II does not dominate the conformal points on at least half of the datasets, "GA" is removed from the title.
 
-**Analyse conditionnelle (D24).** Spearman entre Δ et chacun de $D_{het}$, $D_{bias}$, $D_{ratio}$ ; séparation à la médiane du meilleur diagnostic, Δ médian (IC) dans chaque moitié. Le seuil est fixé sur les 7 datasets d'origine et évalué uniquement sur CTR23 + D4.
+**Conditional analysis (D24).** Spearman correlation between Δ and each of $D_{het}$, $D_{bias}$, $D_{ratio}$; median split on the best diagnostic, median Δ (CI) in each half. The threshold is set on the 7 original datasets and evaluated only on CTR23 + D4.

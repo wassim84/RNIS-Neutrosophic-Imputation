@@ -1,12 +1,12 @@
 """
-baselines.py — méthodes de référence et contrôles de la révision v2 (directives D6 à D12).
+baselines.py — reference methods and controls for the v2 revision (directives D6 to D12).
 
-Convention commune (identique au protocole neutrosophique) :
-  - « fit »  : lignes d'entraînement observées hors de V (ajustement des modèles) ;
-  - « val »  : V, lignes d'entraînement observées réservées à la calibration ;
-  - « test » : lignes de test dont f_max est masquée (seule évaluation).
-La cible n'est jamais une entrée : X ne contient que les variables explicatives (sans f_max ni cible).
-Toutes les fonctions sont déterministes pour une seed donnée.
+Common convention (identical to the neutrosophic protocol):
+  - "fit"  : observed training rows outside V (model fitting);
+  - "val"  : V, observed training rows held out for calibration;
+  - "test" : test rows whose f_max is masked (evaluation only).
+The target is never an input: X holds only the explanatory variables (neither f_max nor the target).
+All functions are deterministic for a given seed.
 """
 import time
 import numpy as np
@@ -24,7 +24,7 @@ from rnis.core.neutro_protocol import (
 
 
 def _stack(X_fit, x_fit, X_test):
-    """Matrice [X | f_max] : lignes fit complètes, lignes test avec f_max = NaN."""
+    """Matrix [X | f_max]: complete fit rows, test rows with f_max = NaN."""
     top = np.column_stack([X_fit, x_fit])
     bot = np.column_stack([X_test, np.full(len(X_test), np.nan)])
     return top, bot
@@ -35,16 +35,16 @@ def _stack(X_fit, x_fit, X_test):
 # ---------------------------------------------------------------------------
 def mice_pi(X_fit, x_fit, X_test, seed, m=20, max_iter=10, lo_q=5.0, hi_q=95.0, fast=True):
     """
-    Renvoie (point, lo, hi) : moyenne des m tirages et percentiles 5 / 95 (MICE-PI).
+    Returns (point, lo, hi): mean of the m draws and 5th / 95th percentiles (MICE-PI).
     random_state = seed * 100 + j, j = 0..m-1.
 
-    fast=True (une seule variable masquée, lignes fit complètes) : IterativeImputer ajuste alors un
-    BayesianRidge par variable à chaque itération, mais seul celui de f_max sert à la transformation, et
-    il est identique à chaque itération (les données d'ajustement ne changent pas). Chaque tirage vaut
-    donc mu(x) + sigma(x) * N(0, 1), avec (mu, sigma) = BayesianRidge(X_fit -> x_fit).predict(return_std=True).
-    On tire ce bruit avec la même seed seed * 100 + j. Même loi que la version complète, à une fraction
-    du coût (51 variables x 10 itérations x 20 imputations évitées sur Life_Style).
-    fast=False : IterativeImputer complet (nécessaire pour le masquage multi-variables, D15).
+    fast=True (a single masked variable, complete fit rows): IterativeImputer then fits one
+    BayesianRidge per variable at each iteration, but only the f_max one is used by transform, and
+    it is identical at every iteration (the fitting data do not change). Each draw is therefore
+    mu(x) + sigma(x) * N(0, 1), with (mu, sigma) = BayesianRidge(X_fit -> x_fit).predict(return_std=True).
+    The noise is drawn with the same seed, seed * 100 + j. Same distribution as the full version, at a fraction
+    of the cost (51 variables x 10 iterations x 20 imputations avoided on Life_Style).
+    fast=False: full IterativeImputer (required for multi-variable masking, D15).
     """
     if fast:
         br = BayesianRidge().fit(X_fit, x_fit)
@@ -66,10 +66,10 @@ def mice_pi(X_fit, x_fit, X_test, seed, m=20, max_iter=10, lo_q=5.0, hi_q=95.0, 
 # ---------------------------------------------------------------------------
 def missforest(X_fit, x_fit, X_test, seed, n_estimators=100, max_iter=10, fast=True):
     """
-    fast=True (une seule variable masquée, lignes fit complètes) : le résultat de IterativeImputer est
-    exactement RandomForestRegressor(random_state=seed).fit(X_fit, x_fit).predict(X_test) (même forêt,
-    les autres modèles ne modifient aucune valeur) ; le test unitaire le vérifie à l'identique.
-    fast=False : IterativeImputer complet (masquage multi-variables, D15).
+    fast=True (a single masked variable, complete fit rows): the IterativeImputer result is
+    exactly RandomForestRegressor(random_state=seed).fit(X_fit, x_fit).predict(X_test) (same forest;
+    the other models change no value); the unit test checks this exactly.
+    fast=False: full IterativeImputer (multi-variable masking, D15).
     """
     rf = RandomForestRegressor(n_estimators=n_estimators, n_jobs=1, random_state=seed)
     if fast:
@@ -81,7 +81,7 @@ def missforest(X_fit, x_fit, X_test, seed, n_estimators=100, max_iter=10, fast=T
 
 
 # ---------------------------------------------------------------------------
-# D8. KNNImputer (k = 5, poids = distance, variables standardisées sur fit)
+# D8. KNNImputer (k = 5, distance weights, variables standardised on fit)
 # ---------------------------------------------------------------------------
 def knn_impute(X_fit, x_fit, X_test, n_neighbors=5):
     top, bot = _stack(X_fit, x_fit, X_test)
@@ -92,10 +92,10 @@ def knn_impute(X_fit, x_fit, X_test, n_neighbors=5):
 
 
 # ---------------------------------------------------------------------------
-# D9. Régression quantile conformalisée (CQR, Romano et al., 2019)
+# D9. Conformalized quantile regression (CQR, Romano et al., 2019)
 # ---------------------------------------------------------------------------
 def cqr(X_fit, x_fit, X_val, x_val, X_test, seed, a=0.10, **lgbm_kw):
-    """Quantiles LightGBM a/2 et 1-a/2 sur fit, correction conforme Q sur V. Renvoie (lo, hi, Q)."""
+    """LightGBM quantiles a/2 and 1-a/2 on fit, conformal correction Q on V. Returns (lo, hi, Q)."""
     from lightgbm import LGBMRegressor
     kw = dict(random_state=seed, verbose=-1, n_jobs=1)
     kw.update(lgbm_kw)
@@ -107,12 +107,12 @@ def cqr(X_fit, x_fit, X_val, x_val, X_test, seed, a=0.10, **lgbm_kw):
 
 
 # ---------------------------------------------------------------------------
-# D10. Quantile empirique par groupe (EQ-group) : contrôle clé de H3
+# D10. Per-group empirical quantile (EQ-group): the key control for H3
 # ---------------------------------------------------------------------------
 def weighted_quantile_higher(r, w, q):
     """
-    Plus petite valeur r_(i) dont le poids cumulé dépasse strictement q * sum(w). À poids égaux, c'est
-    le quantile np.quantile(r, q, method='higher') (à une statistique d'ordre près quand q n n'est pas entier).
+    Smallest value r_(i) whose cumulative weight strictly exceeds q * sum(w). With equal weights this is
+    np.quantile(r, q, method='higher') (up to one order statistic when q n is not an integer).
     """
     o = np.argsort(r, kind="stable")
     cw = np.cumsum(w[o])
@@ -121,14 +121,14 @@ def weighted_quantile_higher(r, w, q):
 
 def eq_group_halfwidth(x_hat_val, x_val, groups_val, K, coverage=0.90, weighted=False):
     """
-    weighted=False (D10, tel que demandé) : h_k = quantile empirique 0,90 (method='higher') de
-    r = |x - x_hat| / |x_hat| dans le groupe k, sans correction pour échantillon fini.
+    weighted=False (D10, as requested): h_k = empirical 0.90 quantile (method='higher') of
+    r = |x - x_hat| / |x_hat| in group k, without finite-sample correction.
 
-    weighted=True : quantile 0,90 de r pondéré par |x_hat|. C'est le minimiseur EXACT du score de
-    Winkler de l'intervalle x_hat ± h|x_hat| : la dérivée de sum_i [2h|x_hat_i| + (2/a)(|e_i| - h|x_hat_i|)_+]
-    s'annule quand sum_i |x_hat_i| 1{r_i > h} = a sum_i |x_hat_i|. Les deux versions coïncident quand
-    |x_hat| varie peu dans le groupe ; elles divergent quand x_hat s'approche de 0.
-    Un groupe vide reçoit le quantile global.
+    weighted=True: 0.90 quantile of r weighted by |x_hat|. This is the EXACT minimiser of the Winkler
+    score of the interval x_hat ± h|x_hat|: the derivative of sum_i [2h|x_hat_i| + (2/a)(|e_i| - h|x_hat_i|)_+]
+    vanishes when sum_i |x_hat_i| 1{r_i > h} = a sum_i |x_hat_i|. The two versions coincide when
+    |x_hat| varies little within the group; they diverge when x_hat approaches 0.
+    An empty group receives the global quantile.
     """
     rel = np.abs(x_val - x_hat_val) / (np.abs(x_hat_val) + 1e-12)
     w = np.abs(x_hat_val)
@@ -145,10 +145,10 @@ def eq_group(x_hat_val, x_val, groups_val, x_hat_test, groups_test, K, coverage=
 
 
 # ---------------------------------------------------------------------------
-# D11. Calibration scalaire avec rétrécissement (même CV à 5 plis dans V que le centre)
+# D11. Scalar calibration with shrinkage (same 5-fold CV inside V as the centre)
 # ---------------------------------------------------------------------------
 def scalar_shrinkage(x_hat_val, x_val, groups_val, K, seed, rho_grid=(0.0, 0.25, 0.5, 0.75, 1.0), n_folds=5):
-    """Renvoie (rho*, c_k). Imputation : x_hat * (1 + rho* (c_k - 1)). À égalité, le plus petit rho."""
+    """Returns (rho*, c_k). Imputation: x_hat * (1 + rho* (c_k - 1)). Ties go to the smallest rho."""
     rho_grid = np.asarray(rho_grid, dtype=float)
     sse = np.zeros(len(rho_grid))
     for tr, te in KFold(n_folds, shuffle=True, random_state=seed).split(x_hat_val):
@@ -164,15 +164,15 @@ def apply_scalar_shrinkage(x_hat, groups, rho, c_k):
 
 
 # ---------------------------------------------------------------------------
-# D12. Centre en forme close et largeur par L-BFGS-B (pour juger le GA)
+# D12. Closed-form centre and L-BFGS-B width (to assess the GA)
 # ---------------------------------------------------------------------------
 def ridge_lambda_equiv(x_hat, x_true, K, eta, alpha=ALPHA):
     """
-    lambda' qui rend la pénalité ridge équivalente au terme eta du GA (étape 1).
-    Le GA minimise RMSE/sd + eta * mean_k(T_k² + F_k²). Pour un décalage s_k = alpha T_k - gamma F_k
-    (alpha = gamma), le couple (T, F) de norme minimale donne T_k² + F_k² = s_k² / alpha², d'où la
-    pénalité (eta / (K alpha²)) sum_k s_k². En linéarisant la racine autour de s = 0
-    (d RMSE / d SSE = 1 / (2 n RMSE_0)), le problème équivaut à min SSE + lambda' sum_k s_k² avec
+    lambda' that makes the ridge penalty equivalent to the GA eta term (stage 1).
+    The GA minimises RMSE/sd + eta * mean_k(T_k² + F_k²). For a shift s_k = alpha T_k - gamma F_k
+    (alpha = gamma), the minimum-norm pair (T, F) gives T_k² + F_k² = s_k² / alpha², hence the
+    penalty (eta / (K alpha²)) sum_k s_k². Linearising the square root around s = 0
+    (d RMSE / d SSE = 1 / (2 n RMSE_0)), the problem is equivalent to min SSE + lambda' sum_k s_k² with
         lambda' = 2 n sd RMSE_0 eta / (K alpha²).
     """
     n = len(x_true)
@@ -182,7 +182,7 @@ def ridge_lambda_equiv(x_hat, x_true, K, eta, alpha=ALPHA):
 
 
 def closed_form_shift(x_hat, x_true, groups, K, lam, bound=0.1):
-    """s_k = sum x_hat (x - x_hat) / (sum x_hat² + lambda'), borné à [-0,1 ; 0,1]."""
+    """s_k = sum x_hat (x - x_hat) / (sum x_hat² + lambda'), clipped to [-0.1, 0.1]."""
     num = np.bincount(groups, weights=x_hat * (x_true - x_hat), minlength=K)
     den = np.bincount(groups, weights=x_hat ** 2, minlength=K) + lam
     return np.clip(num / den, -bound, bound)
@@ -195,8 +195,8 @@ def ga_shift(theta, K, alpha=ALPHA, gamma=GAMMA):
 
 def lbfgs_width(tif_centre, K, fit_objective, x0=0.5):
     """
-    Étape 3 par L-BFGS-B sur le même objectif (Winkler) que le GA, T et F gelés, I in [0, 1]^K,
-    initialisé à I_k = 0,5. Renvoie (theta, secondes).
+    Stage 3 by L-BFGS-B on the same (Winkler) objective as the GA, T and F frozen, I in [0, 1]^K,
+    initialised at I_k = 0.5. Returns (theta, seconds).
     """
     t0 = time.perf_counter()
     base = decode(np.asarray(tif_centre, dtype=float), K).copy()

@@ -1,4 +1,4 @@
-"""D16 : chronomètre un essai complet par régresseur sur un dataset (seed 100, MCAR, taux donné)."""
+"""D16: time one complete trial per regressor on one dataset (seed 100, MCAR, given rate)."""
 import sys, time, warnings, json
 warnings.filterwarnings("ignore")
 from pathlib import Path

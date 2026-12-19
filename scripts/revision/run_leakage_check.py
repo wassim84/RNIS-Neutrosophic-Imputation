@@ -1,4 +1,4 @@
-"""D5 : lance la vérification de fuite sur les 7 datasets d'origine et écrit results/v2/leakage_log.csv."""
+"""D5: run the leakage check on the 7 original datasets and write results/v2/leakage_log.csv."""
 import sys
 from pathlib import Path
 import pandas as pd
